@@ -32,7 +32,7 @@ class TeklifAkisiE2E {
 
     @BeforeEach
     void ac() throws Exception {
-        sunucu = new Sunucu(new Veritabani("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1"), 0, false, saat);
+        sunucu = new Sunucu(new Veritabani("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1"), 0, true, saat);
         sunucu.baslat();
         adres = "http://localhost:" + sunucu.port();
         ChromeOptions secenekler = new ChromeOptions();
@@ -97,6 +97,23 @@ class TeklifAkisiE2E {
         tarayici.get(ihale);
         assertEquals("Kazanamadı", bekle(By.id("teklif-sonucu")).getText());
         assertFalse(tarayici.getPageSource().contains("Beta Medikal"));
+    }
+
+    @Test
+    void firmaOnerilenAraligiGorurVeDisindaFiyatVerebilir() {
+        firmaOl("Alfa Medikal", "alfa@e2e.test");
+        tarayici.get(adres + "/ihaleler?durum=ACIK");
+        bekle(By.linkText("Cerrahi Eldiven Alımı")).click();
+
+        String aralik = bekle(By.id("aralik")).getText();
+        for (String deger : new String[] {"225.000,00 TL", "240.000,00 TL", "275.000,00 TL", "6 teklife göre"}) {
+            assertTrue(aralik.contains(deger), deger + " yok: " + aralik);
+        }
+        assertFalse(aralik.contains("Örnek Medikal"));
+
+        teklifVer("30");
+        assertTrue(metin("aralik-uyarisi").contains("önerilen aralığın altında"));
+        assertTrue(metin("teklif-ozeti").contains("30,00 TL"));
     }
 
     private void firmaOl(String ad, String eposta) {

@@ -52,7 +52,7 @@ class KullaniciAkisiE2E {
         tikla("ara-dugme");
 
         bekle.until(ExpectedConditions.presenceOfElementLocated(By.id("sonuc")));
-        assertEquals("1 ihale bulundu", metin("sonuc"));
+        assertEquals("3 ihale bulundu", metin("sonuc"));
 
         tarayici.findElement(By.linkText("Cerrahi Eldiven Alımı")).click();
         bekle.until(ExpectedConditions.presenceOfElementLocated(By.id("baslik")));

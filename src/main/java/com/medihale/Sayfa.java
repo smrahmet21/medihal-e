@@ -97,22 +97,48 @@ public final class Sayfa {
                 : "<p class=\"bos\">Teklif vermek için firma hesabınızla <a href=\"/giris\">giriş yapın</a>.</p>";
     }
 
-    static String firmaTeklifi(Ihale i, List<Urun> urunler, Optional<Teklif> teklif, LocalDate bugun,
-                               Map<String, String> f, String hata) {
+    static String firmaTeklifi(Ihale i, List<Urun> urunler, Optional<Teklif> teklif, Optional<TeklifAraligi> aralik,
+                               LocalDate bugun, Map<String, String> f, String hata) {
         IhaleDurumu durum = i.durum(bugun);
         String ozet = teklif.map(t -> teklifOzeti(t, i)).orElse("");
         String icerik;
         if (durum == IhaleDurumu.YAKINDA) {
-            icerik = "<p class=\"bos\">Teklif verme " + i.yayinTarihi().format(TARIH) + " günü başlıyor.</p>";
+            icerik = "<p class=\"bos\">Teklif verme " + i.yayinTarihi().format(TARIH) + " günü başlıyor.</p>"
+                    + (urunler.isEmpty() ? "" : aralikKutusu(i, aralik));
         } else if (durum == IhaleDurumu.KAPALI) {
             icerik = teklif.isEmpty() ? "<p class=\"bos\">Bu ihale kapandı, teklif vermediniz.</p>" : ozet;
         } else if (urunler.isEmpty()) {
             icerik = "<p class=\"bos\" id=\"urun-yok\">Teklif vermek için " + kacis(i.kategori())
                     + " alanında ürününüz olmalı. <a href=\"/urun-ekle\">Ürün ekleyin</a>.</p>";
         } else {
-            icerik = ozet + teklifFormu(i, urunler, teklif, f);
+            icerik = ozet + aralikUyarisi(teklif, aralik) + aralikKutusu(i, aralik) + teklifFormu(i, urunler, teklif, f);
         }
         return "<section id=\"teklif\"><h2>Teklifiniz</h2>" + hataKutusu(hata) + icerik + "</section>";
+    }
+
+    private static String aralikKutusu(Ihale i, Optional<TeklifAraligi> aralik) {
+        return "<div class=\"aralik\" id=\"aralik\"><h3>Önerilen teklif aralığı</h3>" + aralik.map(a -> "<dl>"
+                + aralikDegeri("Alt sınır", a.alt(), i) + aralikDegeri("Orta değer", a.orta(), i)
+                + aralikDegeri("Üst sınır", a.ust(), i) + "</dl><p class=\"not\">" + kacis(i.istenenUrun())
+                + " için son 12 ayda kapanan ihalelerdeki " + a.teklifSayisi()
+                + " teklife göre hesaplandı. Bu bir öneridir, farklı bir fiyat verebilirsiniz.</p>")
+                .orElse("<p>Bu ürün için yeterli geçmiş veri yok.</p>") + "</div>";
+    }
+
+    private static String aralikDegeri(String ad, BigDecimal birimFiyat, Ihale i) {
+        return "<div><dt>" + ad + "</dt><dd>" + para(birimFiyat.multiply(BigDecimal.valueOf(i.miktar())))
+                + "</dd><p class=\"not\">" + para(birimFiyat) + " / " + kacis(i.birim()) + "</p></div>";
+    }
+
+    private static String aralikUyarisi(Optional<Teklif> teklif, Optional<TeklifAraligi> aralik) {
+        if (teklif.isEmpty() || aralik.isEmpty()) {
+            return "";
+        }
+        BigDecimal fiyat = teklif.get().birimFiyat();
+        String yon = fiyat.compareTo(aralik.get().alt()) < 0 ? "altında"
+                : fiyat.compareTo(aralik.get().ust()) > 0 ? "üstünde" : "";
+        return yon.isEmpty() ? "" : "<p class=\"uyari\" id=\"aralik-uyarisi\">Teklifiniz kaydedildi, ancak fiyatınız "
+                + "önerilen aralığın " + yon + ". İsterseniz değiştirebilirsiniz.</p>";
     }
 
     private static String teklifFormu(Ihale i, List<Urun> urunler, Optional<Teklif> teklif, Map<String, String> f) {

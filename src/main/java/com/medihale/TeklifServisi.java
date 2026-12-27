@@ -93,6 +93,17 @@ public class TeklifServisi {
         return sahibi(isteyen, ihale) ? Optional.of(depo.ihalenin(ihale.id()).size()) : Optional.empty();
     }
 
+    /**
+     * Yalnızca son 12 ayda kapanmış ihalelere bakar. Açık ihalelerin teklifleri katılsaydı firma, rakibinin fiyatını
+     * aralıktaki değişimden tahmin edebilirdi.
+     */
+    public Optional<TeklifAraligi> onerilenAralik(Kullanici firma, Ihale ihale) {
+        if (uygunUrunler(firma, ihale).isEmpty()) {
+            return Optional.empty();
+        }
+        return TeklifAraligi.hesapla(depo.gecmis(ihale.istenenUrun(), bugun().minusMonths(12), bugun().minusDays(1)));
+    }
+
     public static boolean sahibi(Kullanici kullanici, Ihale ihale) {
         return kullanici.rol() == Rol.KURUM && kullanici.id() == ihale.kurumId();
     }

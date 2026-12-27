@@ -2,6 +2,7 @@ package com.medihale;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,6 +50,14 @@ class TeklifDeposu {
 
     List<Teklif> firmanin(long firmaId) {
         return vt.sorgula(SEC + "WHERE t.firma_id = ? ORDER BY t.ihale_id DESC", TeklifDeposu::esle, firmaId);
+    }
+
+    /** Son tarihi ilk günden önce veya bitiş gününden sonra olan ihaleler sonuca girmez. */
+    List<TeklifAraligi.GecmisTeklif> gecmis(String istenenUrun, LocalDate ilkGun, LocalDate sonGun) {
+        return vt.sorgula("SELECT t.firma_id, t.birim_fiyat FROM teklif t JOIN ihale i ON i.id = t.ihale_id "
+                        + "WHERE i.istenen_urun = ? AND i.son_tarih BETWEEN ? AND ?",
+                r -> new TeklifAraligi.GecmisTeklif(r.getLong("firma_id"), r.getBigDecimal("birim_fiyat")),
+                istenenUrun, ilkGun, sonGun);
     }
 
     private static Teklif esle(ResultSet r) throws SQLException {

@@ -54,7 +54,8 @@ public class Sunucu implements AutoCloseable {
         ihaleler = new IhaleServisi(new JdbcIhaleDeposu(vt), bildirimler::yeniIhale);
         teklifler = new TeklifServisi(vt, ihaleler, urunler, bildirimler, saat);
         if (ornekVeri) {
-            OrnekVeri.yukle(kullanicilar, urunler, ihaleler, bugun());
+            OrnekVeri.yukle(kullanicilar, urunler, ihaleler, gun -> new TeklifServisi(vt, ihaleler, urunler, bildirimler,
+                    Clock.fixed(gun.atStartOfDay(saat.getZone()).toInstant(), saat.getZone())), bugun());
         }
         http = HttpServer.create(new InetSocketAddress(port), 0);
         http.setExecutor(isciler);
@@ -168,7 +169,8 @@ public class Sunucu implements AutoCloseable {
 
     private String teklifBolumu(Kullanici k, Ihale i, Map<String, String> f, String hata) {
         if (k.rol() == Rol.FIRMA) {
-            return Sayfa.firmaTeklifi(i, teklifler.uygunUrunler(k, i), teklifler.firmaninTeklifi(k, i), bugun(), f, hata);
+            return Sayfa.firmaTeklifi(i, teklifler.uygunUrunler(k, i), teklifler.firmaninTeklifi(k, i),
+                    teklifler.onerilenAralik(k, i), bugun(), f, hata);
         }
         return teklifler.teklifSayisi(k, i)
                 .map(sayi -> Sayfa.kurumTeklifleri(i, sayi, teklifler.gelenTeklifler(k, i), bugun(), hata)).orElse("");
