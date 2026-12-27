@@ -122,6 +122,8 @@ class TestAjaniTest {
         assertTrue(ikinciIstek.contains("yalnızca o kuralı bozan bir senaryo: G4, G5, G8, G9\n"), ikinciIstek);
         assertTrue(ikinciIstek.contains("aynı anda birden çok kuralı bozuyor: G1, G5."), ikinciIstek);
         assertTrue(rapor().contains("| 2 | G4, G5, G6, G8, G9 | 1 | G5 |"), rapor());
+        assertEquals("[\"G4\",\"G5\",\"G6\",\"G8\",\"G9\"]",
+                model.ihaleSemalari.get(1).at("/properties/senaryolar/required").toString());
     }
 
     @Test

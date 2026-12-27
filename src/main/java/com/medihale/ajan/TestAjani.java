@@ -87,7 +87,7 @@ public class TestAjani {
 
     private String sorVeyaAcikla(String gorev, String girdi) throws InterruptedException {
         try {
-            return model.sor(gorev, girdi, false).strip();
+            return model.sor(gorev, girdi, null).strip();
         } catch (IOException e) {
             return "Model yanıt veremedi: " + e.getMessage();
         }

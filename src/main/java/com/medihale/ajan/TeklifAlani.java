@@ -96,13 +96,32 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 - gun_ilerlet: "gun" kadar gün geçer. İhale 6 gün geçince kapanır
                 Kurallar:
                 - Bir senaryoda en fazla 6 adım olsun. Listede olmayan işlem ve hesap kullanma.
+                - Yalnızca hazırlık yapma: kuralı delmeye çalışan adım senaryoda mutlaka bulunsun.
                 - Bir teklif okunmadan, değiştirilmeden veya kazanan seçilmeden önce aynı senaryoda verilmiş olmalı.
                 - Bir kuralı denerken başka bir kuralı bozma.
                 - "gereksinim" denediğin kuralın numarası, "neden" bu adımları niçin seçtiğindir, en fazla 10 kelime.
-                Yalnızca şu biçimde JSON döndür:
-                {"senaryolar":[{"gereksinim":"kural numarası","neden":"kısa açıklama","ad":"kısa ad","adimlar":[
-                {"kim":"firmaA","islem":"teklif_ver","birimFiyat":"48.50"},{"islem":"gun_ilerlet","gun":2},
-                {"kim":"firmaA","islem":"teklif_oku","kimin":"firmaA"}]}]}""";
+                Yalnızca şu biçimde JSON döndür, istenen her kural için bir senaryo yaz:
+                {"senaryolar":{"kural numarası":{"gereksinim":"kural numarası","neden":"kısa açıklama","ad":"kısa ad","adimlar":[
+                {"islem":"teklif_ver","kim":"firmaA","birimFiyat":"48.50"},{"islem":"gun_ilerlet","gun":2},
+                {"islem":"teklif_oku","kim":"firmaA","kimin":"firmaA"}]}}}""";
+    }
+
+    @Override
+    public String senaryoSemasi() {
+        String hesap = "{\"type\":\"string\",\"enum\":[\"" + String.join("\",\"", TeklifHakemi.HESAPLAR) + "\"]}";
+        String firma = "{\"type\":\"string\",\"enum\":[\"" + String.join("\",\"", TeklifHakemi.FIRMALAR) + "\"]}";
+        return """
+                {"type":"object","properties":{"neden":{"type":"string"},"ad":{"type":"string"},
+                "adimlar":{"type":"array","minItems":2,"maxItems":%d,"items":{"anyOf":[
+                {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_ver","teklif_degistir"]},
+                "kim":%s,"birimFiyat":{"type":"string"}},"required":["islem","kim","birimFiyat"]},
+                {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_oku","kazanan_sec"]},
+                "kim":%s,"kimin":%s},"required":["islem","kim","kimin"]},
+                {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_geri_cek","ihale_oku"]},
+                "kim":%s},"required":["islem","kim"]},
+                {"type":"object","properties":{"islem":{"type":"string","enum":["gun_ilerlet"]},
+                "gun":{"type":"integer"}},"required":["islem","gun"]}]}}},
+                "required":["neden","ad","adimlar"]}""".formatted(EN_COK_ADIM, hesap, hesap, firma, hesap);
     }
 
     @Override

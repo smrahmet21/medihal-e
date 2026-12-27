@@ -62,11 +62,21 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
                 - Alanlara gerçekçi değerler yaz, yer tutucu kullanma.
                 - "gereksinim" denediğin kuralın numarası, "neden" bu değeri niçin seçtiğindir, en fazla 10 kelime.
                 - "beklenen": site gereksinimlere göre ihaleyi kabul etmeliyse KABUL, etmemeliyse RED.
-                Yalnızca şu biçimde JSON döndür:
-                {"senaryolar":[{"gereksinim":"G7","neden":"Kurallara uyan ihale kabul edilmeli","ad":"Sedye alımı",
-                "baslik":"Sedye Alımı","kategori":"Hastane Mobilyası","istenenUrun":"Sedye","beklenen":"KABUL"}]}"""
+                Yalnızca şu biçimde JSON döndür, istenen her kural için bir senaryo yaz:
+                {"senaryolar":{"G7":{"gereksinim":"G7","neden":"Kurallara uyan ihale kabul edilmeli","ad":"Sedye alımı",
+                "baslik":"Sedye Alımı","kategori":"Hastane Mobilyası","istenenUrun":"Sedye","beklenen":"KABUL"}}}"""
                 .formatted(Stream.of("baslik", "kategori", "istenenUrun", "miktar", "aciklama", "yayinTarihi", "sonTarih")
                         .map(ORNEK_IHALE::get).toArray());
+    }
+
+    @Override
+    public String senaryoSemasi() {
+        return """
+                {"type":"object","properties":{"neden":{"type":"string"},"ad":{"type":"string"},
+                "baslik":{"type":"string"},"kategori":{"type":"string"},"istenenUrun":{"type":"string"},
+                "miktar":{"type":"string"},"aciklama":{"type":"string"},"yayinTarihi":{"type":"string"},
+                "sonTarih":{"type":"string"},"beklenen":{"type":"string","enum":["KABUL","RED"]}},
+                "required":["neden","ad","beklenen"]}""";
     }
 
     @Override

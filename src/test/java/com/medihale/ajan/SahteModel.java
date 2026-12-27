@@ -1,5 +1,6 @@
 package com.medihale.ajan;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -11,6 +12,7 @@ class SahteModel extends DilModeli {
     final Deque<String> ihaleYanitlari = new ArrayDeque<>();
     final Deque<String> teklifYanitlari = new ArrayDeque<>();
     final List<String> ihaleIstekleri = new ArrayList<>();
+    final List<JsonNode> ihaleSemalari = new ArrayList<>();
     final List<String> yorumIstekleri = new ArrayList<>();
 
     SahteModel() {
@@ -18,14 +20,15 @@ class SahteModel extends DilModeli {
     }
 
     @Override
-    public String sor(String gorev, String girdi, boolean jsonIste) {
-        if (!jsonIste) {
+    public String sor(String gorev, String girdi, JsonNode sema) {
+        if (sema == null) {
             yorumIstekleri.add(girdi);
             return "Modelin yorumu";
         }
         boolean teklif = gorev.contains("kapalı teklif");
         if (!teklif) {
             ihaleIstekleri.add(girdi);
+            ihaleSemalari.add(sema);
         }
         String yanit = (teklif ? teklifYanitlari : ihaleYanitlari).poll();
         return yanit == null ? "{\"senaryolar\":[]}" : yanit;
