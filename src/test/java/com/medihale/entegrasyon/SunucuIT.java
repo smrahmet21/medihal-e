@@ -9,9 +9,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medihale.Sunucu;
 import com.medihale.Veritabani;
 import com.medihale.ajan.SiteIstemcisi;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -89,6 +93,102 @@ class SunucuIT {
     @Test
     void firmaHesabiIhaleEkleyemez() throws Exception {
         assertEquals(403, uye("FIRMA", "firma@test.test").gonder("/ihale-ekle", ihaleFormu()).statusCode());
+    }
+
+    @Test
+    void kurumHesabiUrunEkleyemez() throws Exception {
+        Map<String, String> urun = Map.of("ad", "Eldiven", "kategori", "Cerrahi Malzeme", "aciklama", "Kutu");
+
+        assertEquals(403, uye("KURUM", "kurum@test.test").gonder("/urun-ekle", urun).statusCode());
+    }
+
+    @Test
+    void cikisYapanKullaniciIhaleEkleyemez() throws Exception {
+        SiteIstemcisi kurum = uye("KURUM", "kurum@test.test");
+        assertEquals(200, kurum.getir("/ihale-ekle").statusCode());
+
+        assertEquals(303, kurum.gonder("/cikis", Map.of()).statusCode());
+
+        HttpResponse<String> yanit = kurum.gonder("/ihale-ekle", ihaleFormu());
+        assertEquals("/giris", yanit.headers().firstValue("Location").orElse(""));
+        assertEquals("[]", kurum.getir("/api/ihaleler").body());
+    }
+
+    @Test
+    void cikistanSonraEskiOturumAnahtariGecersizdir() throws Exception {
+        HttpClient cerezsiz = HttpClient.newHttpClient();
+        HttpResponse<String> kayit = cerezsiz.send(HttpRequest.newBuilder(URI.create(adres + "/kayit"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "rol=KURUM&ad=Hastane&eposta=k@test.test&sifre=sifre-12345&sehir=Ankara&tanitim=")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        String cerez = kayit.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        HttpRequest form = HttpRequest.newBuilder(URI.create(adres + "/ihale-ekle")).header("Cookie", cerez).build();
+        assertEquals(200, cerezsiz.send(form, HttpResponse.BodyHandlers.ofString()).statusCode());
+
+        cerezsiz.send(HttpRequest.newBuilder(URI.create(adres + "/cikis")).header("Cookie", cerez)
+                .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(303, cerezsiz.send(form, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void apiKategoriyeVeDurumaGoreSuzer() throws Exception {
+        SiteIstemcisi kurum = uye("KURUM", "kurum@test.test");
+        kurum.gonder("/ihale-ekle", ihaleFormu());
+        Map<String, String> yatak = ihaleFormu();
+        yatak.putAll(Map.of("baslik", "Yatak Alımı", "kategori", "Hastane Mobilyası", "istenenUrun", "Hasta yatağı",
+                "yayinTarihi", LocalDate.now().plusDays(5).toString(), "sonTarih", LocalDate.now().plusDays(9).toString()));
+        kurum.gonder("/ihale-ekle", yatak);
+
+        assertEquals(2, api("").size());
+        assertEquals("Yatak Alımı", tekSonuc("?kategori=" + SiteIstemcisi.kodla("Hastane Mobilyası")));
+        assertEquals("Yatak Alımı", tekSonuc("?durum=YAKINDA"));
+        assertEquals("Serum Seti Alımı", tekSonuc("?durum=ACIK"));
+        assertEquals(0, api("?durum=ACIK&kategori=" + SiteIstemcisi.kodla("Hastane Mobilyası")).size());
+    }
+
+    private JsonNode api(String sorgu) throws Exception {
+        return new ObjectMapper().readTree(new SiteIstemcisi(adres).getir("/api/ihaleler" + sorgu).body());
+    }
+
+    private String tekSonuc(String sorgu) throws Exception {
+        JsonNode liste = api(sorgu);
+        assertEquals(1, liste.size(), sorgu);
+        return liste.get(0).get("baslik").asText();
+    }
+
+    @Test
+    void eksikAlanliFormlarSunucuHatasiVermez() throws Exception {
+        SiteIstemcisi kurum = uye("KURUM", "kurum@test.test");
+        for (String alan : ihaleFormu().keySet()) {
+            Map<String, String> form = ihaleFormu();
+            form.remove(alan);
+            assertEquals(400, kurum.gonder("/ihale-ekle", form).statusCode(), alan + " yokken");
+        }
+        SiteIstemcisi firma = uye("FIRMA", "firma@test.test");
+        Map<String, String> urun = Map.of("ad", "Eldiven", "kategori", "Cerrahi Malzeme", "aciklama", "Kutu");
+        for (String alan : urun.keySet()) {
+            Map<String, String> form = new HashMap<>(urun);
+            form.remove(alan);
+            assertEquals(400, firma.gonder("/urun-ekle", form).statusCode(), alan + " yokken");
+        }
+        assertEquals(List.of(), sunucu.hatalar());
+    }
+
+    @Test
+    void kisaSifreyleUyeOlunamaz() throws Exception {
+        Map<String, String> form = new HashMap<>(Map.of("rol", "FIRMA", "ad", "Test", "eposta", "f@test.test",
+                "sifre", "1234567", "sehir", "Ankara", "tanitim", ""));
+        SiteIstemcisi istemci = new SiteIstemcisi(adres);
+
+        HttpResponse<String> yanit = istemci.gonder("/kayit", form);
+        assertEquals(400, yanit.statusCode());
+        assertTrue(yanit.body().contains("Şifre 8 ile 100 karakter arasında olmalı."));
+        assertFalse(yanit.body().contains("1234567"));
+
+        form.put("sifre", "12345678");
+        assertEquals(303, istemci.gonder("/kayit", form).statusCode());
     }
 
     @Test

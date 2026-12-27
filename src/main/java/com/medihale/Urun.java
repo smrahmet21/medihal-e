@@ -11,7 +11,7 @@ public record Urun(long id, long firmaId, String ad, String kategori, String aci
         if (aciklama.isEmpty() || aciklama.length() > 500) {
             throw new KuralHatasi("Ürün açıklaması 1 ile 500 karakter arasında olmalı.");
         }
-        if (!Ihale.KATEGORILER.contains(kategori)) {
+        if (kategori == null || !Ihale.KATEGORILER.contains(kategori)) {
             throw new KuralHatasi("Listeden bir kategori seçin.");
         }
     }

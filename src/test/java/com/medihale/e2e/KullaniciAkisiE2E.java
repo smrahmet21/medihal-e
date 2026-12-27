@@ -1,6 +1,7 @@
 package com.medihale.e2e;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.medihale.Sunucu;
@@ -99,6 +100,57 @@ class KullaniciAkisiE2E {
     }
 
     @Test
+    void hataliTarihteFormdakiBilgilerKaybolmaz() {
+        uyeOl("KURUM", "E2E Hastanesi", "kurum@e2e.test");
+        bekle.until(ExpectedConditions.presenceOfElementLocated(By.id("baslik")));
+        yaz("baslik", "Serum Seti Alımı");
+        sec("kategori", "Sarf Malzemesi");
+        sec("istenenUrun", "Serum seti");
+        yaz("miktar", "500");
+        yaz("aciklama", "Servisler için serum seti alınacaktır.");
+        tarihYaz("yayinTarihi", LocalDate.now().plusDays(5));
+        tarihYaz("sonTarih", LocalDate.now());
+        tikla("gonder");
+
+        bekle.until(ExpectedConditions.presenceOfElementLocated(By.id("hata")));
+        assertEquals("Son tarih, yayın tarihinden önce olamaz.", metin("hata"));
+        assertEquals("Serum Seti Alımı", deger("baslik"));
+        assertEquals("Serum seti", deger("istenenUrun"));
+        assertEquals("500", deger("miktar"));
+
+        tarihYaz("sonTarih", LocalDate.now().plusDays(10));
+        tikla("gonder");
+        bekle.until(ExpectedConditions.urlContains("/ihale/"));
+        assertEquals("Serum Seti Alımı", metin("baslik"));
+    }
+
+    @Test
+    void ziyaretciKategoriyeGoreSuzer() {
+        tarayici.get(adres + "/ihaleler");
+        assertTrue(tarayici.getPageSource().contains("Cerrahi Eldiven Alımı"));
+
+        tarayici.findElement(By.cssSelector("select[name=kategori] option[value='Tıbbi Cihaz']")).click();
+        tikla("ara-dugme");
+        bekle.until(ExpectedConditions.urlContains("kategori=T"));
+
+        assertEquals("3 ihale bulundu", metin("sonuc"));
+        assertTrue(tarayici.getPageSource().contains("Tansiyon Aleti Alımı"));
+        assertFalse(tarayici.getPageSource().contains("Cerrahi Eldiven Alımı"));
+    }
+
+    @Test
+    void ziyaretciFirmayiAcipUrunleriniGorur() {
+        tarayici.get(adres + "/firmalar");
+        tarayici.findElement(By.linkText("Örnek Medikal")).click();
+        bekle.until(ExpectedConditions.urlContains("/firma/"));
+
+        assertEquals("Örnek Medikal", tarayici.findElement(By.tagName("h1")).getText());
+        String sayfa = tarayici.findElement(By.tagName("main")).getText();
+        assertTrue(sayfa.contains("Pudrasız cerrahi eldiven"));
+        assertFalse(sayfa.contains("Koldan tansiyon aleti"), "başka firmanın ürünü görünüyor");
+    }
+
+    @Test
     void yanlisSifreHataMesajiGosterir() {
         tarayici.get(adres + "/giris");
         yaz("eposta", "olmayan@e2e.test");
@@ -125,6 +177,10 @@ class KullaniciAkisiE2E {
 
     private void tikla(String id) {
         tarayici.findElement(By.id(id)).click();
+    }
+
+    private String deger(String id) {
+        return tarayici.findElement(By.id(id)).getDomProperty("value");
     }
 
     private String metin(String id) {

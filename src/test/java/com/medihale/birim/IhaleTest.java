@@ -75,6 +75,7 @@ class IhaleTest {
     @Test
     void listedeOlmayanKategoriKabulEdilmez() {
         assertThrows(KuralHatasi.class, () -> ihale("Maske Alımı", "Gıda", "Maske alınacaktır.", YAYIN, SON));
+        assertThrows(KuralHatasi.class, () -> ihale("Maske Alımı", null, "Maske alınacaktır.", YAYIN, SON));
     }
 
     @Test
@@ -103,6 +104,12 @@ class IhaleTest {
     void sonTarihYayinTarihindenOnceOlamaz() {
         assertThrows(KuralHatasi.class,
                 () -> ihale("Maske Alımı", "Sarf Malzemesi", "Maske alınacaktır.", SON, YAYIN));
+    }
+
+    @Test
+    void yayinVeSonTarihZorunlu() {
+        assertThrows(KuralHatasi.class, () -> ihale("Maske Alımı", "Sarf Malzemesi", "Maske alınacaktır.", null, SON));
+        assertThrows(KuralHatasi.class, () -> ihale("Maske Alımı", "Sarf Malzemesi", "Maske alınacaktır.", YAYIN, null));
     }
 
     @Test

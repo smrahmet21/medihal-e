@@ -26,7 +26,7 @@ public record Ihale(long id, long kurumId, String kurum, String baslik, String k
         if (aciklama.length() < ACIKLAMA_EN_AZ || aciklama.length() > ACIKLAMA_EN_COK) {
             throw new KuralHatasi("Açıklama 10 ile 2000 karakter arasında olmalı.");
         }
-        if (!KATEGORILER.contains(kategori)) {
+        if (kategori == null || !KATEGORILER.contains(kategori)) {
             throw new KuralHatasi("Listeden bir kategori seçin.");
         }
         if (UrunTuru.bul(kategori, istenenUrun).isEmpty()) {
