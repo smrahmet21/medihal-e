@@ -38,7 +38,7 @@ public record Ihale(long id, long kurumId, String kurum, String baslik, String k
         if (bugun.isBefore(yayinTarihi)) {
             return IhaleDurumu.YAKINDA;
         }
-        if (bugun.isAfter(sonTarih)) {
+        if (!bugun.isBefore(sonTarih)) {
             return IhaleDurumu.KAPALI;
         }
         return IhaleDurumu.ACIK;
