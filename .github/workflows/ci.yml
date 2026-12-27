@@ -82,8 +82,15 @@ jobs:
           docker exec ollama ollama pull "$LLM_MODEL"
       - name: Ajani calistir
         run: java -cp "target/classes:target/lib/*" com.medihale.ajan.TestAjani
-      - if: always()
-        run: if [ -f target/ajan-raporu.md ]; then cat target/ajan-raporu.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Raporu pipeline sayfasina yaz
+        if: always()
+        run: |
+          R=target/ajan-raporu.md
+          [ -f "$R" ] || exit 0
+          cat "$R" >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/^## Bulunan hatalar/,/^## /s/^- /::error title=AI Agent hata buldu::/p' "$R"
+          sed -n 's/^\*\*Uyarı:\*\* /::warning title=AI Agent::/p' "$R"
+          sed -nE 's/^\| (İhale formu|Teklif gizliliği) \| ([0-9]+) \| ([0-9]+) \| ([^|]*) \| ([0-9]+) \|$/::notice title=AI Agent - \1::\2 senaryo, \3 tur, denenen kural \4, hatalı senaryo \5/p' "$R"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
