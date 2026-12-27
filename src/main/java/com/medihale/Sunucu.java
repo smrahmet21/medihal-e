@@ -414,9 +414,6 @@ public class Sunucu implements AutoCloseable {
         }
         try {
             LocalDate t = LocalDate.parse(metin.strip());
-            if (t.getYear() < 2000 || t.getYear() > 2100) {
-                throw new KuralHatasi("Tarih 2000 ile 2100 yılları arasında olmalı.");
-            }
             return t;
         } catch (DateTimeParseException e) {
             throw new KuralHatasi("Tarih geçerli değil.");
