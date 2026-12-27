@@ -36,7 +36,7 @@ public class TestAjani {
 
     public static void main(String[] args) throws Exception {
         DilModeli model = new DilModeli(ayar("LLM_URL", "http://localhost:11434/v1"),
-                ayar("LLM_MODEL", "qwen2.5:3b"), ayar("LLM_KEY", "ollama"));
+                ayar("LLM_MODEL", "qwen2.5:7b"), ayar("LLM_KEY", "ollama"));
         boolean basarili = new TestAjani(model).calis(Path.of("gereksinimler.md"),
                 Path.of("src/test/java/com/medihale"), Path.of("target/ajan-raporu.md"));
         System.exit(basarili ? 0 : 1);
@@ -74,12 +74,16 @@ public class TestAjani {
 
     private List<Senaryo> senaryoUret(String kurallar, String testAdlari) throws InterruptedException {
         String gorev = """
-                Sen deneyimli bir yazılım test uzmanısın. İhale ekleme formunu bozmaya çalışan test senaryoları üret.
+                Sen deneyimli bir yazılım test uzmanısın. İhale ekleme formu için birbirinden farklı 8 test senaryosu üret.
+                Alanlara gerçek değerler yaz; "Başlık" veya "Açıklama" gibi yer tutucular kullanma.
+                Her senaryo farklı bir gereksinimi veya sınırı denesin: olağan bir ihale, aynı gün başlayıp biten ihale,
+                çok kısa başlık, çok kısa açıklama, listede olmayan kategori, son tarihi yayın tarihinden önce olan ihale,
+                başlığında HTML olan ihale, açıklamasında SQL olan ihale.
+                "beklenen" alanını gereksinimlere göre belirle: kurala uyuyorsa KABUL, uymuyorsa RED.
                 Yalnızca şu biçimde JSON döndür:
-                {"senaryolar":[{"ad":"kısa açıklama","baslik":"...","kategori":"...","aciklama":"...",
-                "yayinTarihi":"YYYY-AA-GG","sonTarih":"YYYY-AA-GG","beklenen":"KABUL veya RED"}]}
-                8 farklı senaryo yaz. En az 3 tanesi geçerli, en az 3 tanesi geçersiz olsun.
-                Sınır değerleri, boş alanları, ters tarihleri, HTML ve SQL içeren metinleri dene.""";
+                {"senaryolar":[{"ad":"Olağan ihale","baslik":"Hasta Monitörü Alımı","kategori":"Tıbbi Cihaz",
+                "aciklama":"Yoğun bakım için 10 adet monitör alınacaktır.","yayinTarihi":"2027-03-01",
+                "sonTarih":"2027-03-15","beklenen":"KABUL"}]}""";
         String girdi = "Bugün: " + LocalDate.now() + "\n\nGereksinimler:\n" + kurallar
                 + "\n\nZaten var olan testler: " + testAdlari;
         Map<String, Senaryo> hepsi = new LinkedHashMap<>();
@@ -119,13 +123,17 @@ public class TestAjani {
         } else if (gerceklesen.equals("KABUL")) {
             String sayfa = site.getir(yanit.headers().firstValue("Location").orElse("/")).body();
             String baslik = s.baslik().strip();
-            if (baslik.contains("<") && sayfa.contains(baslik)) {
-                sorun = "Başlıktaki HTML sayfada olduğu gibi çalışıyor";
+            if (hamHtmlVar(sayfa, baslik) || hamHtmlVar(sayfa, s.aciklama().strip())) {
+                sorun = "Formdaki HTML sayfada olduğu gibi çalışıyor";
             } else if (site.getir("/ihaleler?q=" + SiteIstemcisi.kodla(baslik)).body().contains(">0 ihale bulundu")) {
                 sorun = "Eklenen ihale aramada bulunamadı";
             }
         }
         return new Sonuc(s, beklenen, gerceklesen, sorun);
+    }
+
+    private static boolean hamHtmlVar(String sayfa, String metin) {
+        return metin.contains("<") && sayfa.contains(metin);
     }
 
     private String yorumla(String kurallar, String testAdlari, List<Sonuc> sonuclar, List<String> loglar)
@@ -141,7 +149,8 @@ public class TestAjani {
             return model.sor("""
                     Sen bir yazılım test uzmanısın. Türkçe ve en fazla 150 kelimeyle yaz.
                     Sonuçları özetle. Sorun varsa hata kayıtlarına bakarak olası nedenini söyle.
-                    Ardından var olan testlerde eksik gördüğün en fazla 3 test durumunu maddeler hâlinde öner.
+                    Ardından "Var olan testler" listesinde ve "Sonuçlar" bölümünde karşılığı bulunmayan
+                    en fazla 3 yeni test durumu öner. Listede benzeri olan bir testi önerme.
                     Verilmeyen bir bilgiyi uydurma.""", girdi.toString(), false);
         } catch (IOException e) {
             return "Model yorum üretemedi: " + e.getMessage();
@@ -156,10 +165,11 @@ public class TestAjani {
         if (sonuclar.size() < EN_AZ_SENARYO) {
             r.append("Model yeterli senaryo üretemedi (en az ").append(EN_AZ_SENARYO).append(" gerekli).\n\n");
         }
-        r.append("| Senaryo | Başlık | Tarihler | Gereksinim | Site | Modelin tahmini | Sorun |\n|---|---|---|---|---|---|---|\n");
+        r.append("| Senaryo | Başlık | Kategori | Açıklama | Tarihler | Gereksinim | Site | Modelin tahmini | Sorun |\n|---|---|---|---|---|---|---|---|---|\n");
         for (Sonuc s : sonuclar) {
             Senaryo t = s.senaryo();
             r.append("| ").append(hucre(t.ad())).append(" | ").append(hucre(t.baslik())).append(" | ")
+                    .append(hucre(t.kategori())).append(" | ").append(hucre(t.aciklama())).append(" | ")
                     .append(hucre(t.yayinTarihi() + " / " + t.sonTarih())).append(" | ").append(s.beklenen()).append(" | ")
                     .append(s.gerceklesen()).append(" | ").append(hucre(t.modelBeklentisi())).append(" | ")
                     .append(s.sorun().isEmpty() ? "-" : s.sorun()).append(" |\n");

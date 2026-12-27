@@ -19,7 +19,7 @@ Her push'ta `.github/workflows/ci.yml` çalışır. Bir aşama başarısız olur
 | Unit Test | JUnit 5 | İhale kuralları, arama, şifre özeti, HTML kaçışı |
 | Integration Test | JUnit 5, H2, HttpClient | Veritabanı, API, oturum ve yetki |
 | E2E Test | Selenium, Chrome | Arama, üyelik, ihale açma, bildirim, hatalı giriş |
-| AI Agent Test | Ollama, qwen2.5:3b | Modelin gereksinimlerden ürettiği senaryolar |
+| AI Agent Test | Ollama, qwen2.5:7b | Modelin gereksinimlerden ürettiği senaryolar |
 | Deploy | Docker, GitHub Packages, Render | İmajın çalıştığı ve doğru sürümün yayında olduğu |
 
 ## AI Agent nasıl çalışır?
@@ -41,7 +41,7 @@ Java 17 veya üstü ve Maven gerekir.
 
 Ajan için Ollama kurulu olmalıdır:
 
-    ollama pull qwen2.5:3b
+    ollama pull qwen2.5:7b
     mvn compile exec:java "-Dexec.mainClass=com.medihale.ajan.TestAjani"
 
 ## Canlı yayın

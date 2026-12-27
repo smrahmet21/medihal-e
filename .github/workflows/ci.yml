@@ -63,10 +63,10 @@ jobs:
     name: 4 - AI Agent Test
     needs: e2e-test
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       LLM_URL: http://localhost:11434/v1
-      LLM_MODEL: qwen2.5:3b
+      LLM_MODEL: qwen2.5:7b
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -115,7 +115,11 @@ jobs:
       - name: Imaji GitHub Packages'a gonder
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAJ:latest"
+          for i in 1 2 3; do
+            docker push "$IMAJ:latest" && exit 0
+            sleep 15
+          done
+          exit 1
       - name: Canli siteye al
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK" ]; then
