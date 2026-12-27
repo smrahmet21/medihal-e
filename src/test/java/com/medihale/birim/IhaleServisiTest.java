@@ -1,8 +1,12 @@
-package com.medihale;
+package com.medihale.birim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.medihale.Ihale;
+import com.medihale.IhaleDeposu;
+import com.medihale.IhaleDurumu;
+import com.medihale.IhaleServisi;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;

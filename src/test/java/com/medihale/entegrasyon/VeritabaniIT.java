@@ -1,9 +1,19 @@
-package com.medihale;
+package com.medihale.entegrasyon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.medihale.BildirimServisi;
+import com.medihale.Ihale;
+import com.medihale.IhaleServisi;
+import com.medihale.JdbcIhaleDeposu;
+import com.medihale.KullaniciServisi;
+import com.medihale.KuralHatasi;
+import com.medihale.Rol;
+import com.medihale.Urun;
+import com.medihale.UrunDeposu;
+import com.medihale.Veritabani;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;

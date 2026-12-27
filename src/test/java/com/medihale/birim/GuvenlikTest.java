@@ -1,10 +1,12 @@
-package com.medihale;
+package com.medihale.birim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.medihale.Sayfa;
+import com.medihale.Sifre;
 import org.junit.jupiter.api.Test;
 
 class GuvenlikTest {

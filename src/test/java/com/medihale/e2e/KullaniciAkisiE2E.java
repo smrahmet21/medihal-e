@@ -1,8 +1,10 @@
-package com.medihale;
+package com.medihale.e2e;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.medihale.Sunucu;
+import com.medihale.Veritabani;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.UUID;

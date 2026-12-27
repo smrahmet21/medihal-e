@@ -1,4 +1,4 @@
-package com.medihale;
+package com.medihale.entegrasyon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medihale.Sunucu;
+import com.medihale.Veritabani;
 import com.medihale.ajan.SiteIstemcisi;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;

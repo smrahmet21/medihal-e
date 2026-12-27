@@ -195,8 +195,8 @@ public class TestAjani {
 
     private static List<String> testAdlari(Path klasor) throws IOException {
         List<String> adlar = new ArrayList<>();
-        try (Stream<Path> dosyalar = Files.list(klasor)) {
-            for (Path p : dosyalar.sorted().toList()) {
+        try (Stream<Path> dosyalar = Files.walk(klasor)) {
+            for (Path p : dosyalar.filter(d -> d.toString().endsWith(".java")).sorted().toList()) {
                 Matcher m = Pattern.compile("@Test\\s+void (\\w+)").matcher(Files.readString(p));
                 while (m.find()) {
                     adlar.add(m.group(1));
