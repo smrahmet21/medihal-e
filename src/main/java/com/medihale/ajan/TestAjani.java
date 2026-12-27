@@ -1,0 +1,200 @@
+package com.medihale.ajan;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medihale.Sunucu;
+import com.medihale.Veritabani;
+import java.io.IOException;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+public class TestAjani {
+
+    private static final int EN_AZ_SENARYO = 5;
+    private static final int DENEME = 4;
+
+    private record Sonuc(Senaryo senaryo, String beklenen, String gerceklesen, String sorun) {
+    }
+
+    private final DilModeli model;
+    private final ObjectMapper json = new ObjectMapper();
+
+    public TestAjani(DilModeli model) {
+        this.model = model;
+    }
+
+    public static void main(String[] args) throws Exception {
+        DilModeli model = new DilModeli(ayar("LLM_URL", "http://localhost:11434/v1"),
+                ayar("LLM_MODEL", "qwen2.5:3b"), ayar("LLM_KEY", "ollama"));
+        boolean basarili = new TestAjani(model).calis(Path.of("gereksinimler.md"),
+                Path.of("src/test/java/com/medihale"), Path.of("target/ajan-raporu.md"));
+        System.exit(basarili ? 0 : 1);
+    }
+
+    public boolean calis(Path gereksinimler, Path testler, Path rapor) throws Exception {
+        String kurallar = Files.readString(gereksinimler);
+        String testAdlari = String.join(", ", testAdlari(testler));
+
+        List<Senaryo> senaryolar = senaryoUret(kurallar, testAdlari);
+        List<Sonuc> sonuclar = new ArrayList<>();
+        List<String> loglar;
+        try (Sunucu sunucu = new Sunucu(new Veritabani("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1"), 0, false)) {
+            sunucu.baslat();
+            SiteIstemcisi site = new SiteIstemcisi("http://localhost:" + sunucu.port());
+            HttpResponse<String> kayit = site.gonder("/kayit", Map.of("rol", "KURUM", "ad", "Ajan Hastanesi",
+                    "eposta", "ajan@test.test", "sifre", UUID.randomUUID().toString(), "sehir", "Ankara", "tanitim", ""));
+            if (kayit.statusCode() != 303) {
+                throw new IOException("Ajan siteye üye olamadı: " + kayit.statusCode());
+            }
+            for (Senaryo s : senaryolar) {
+                sonuclar.add(dene(site, s));
+            }
+            loglar = sunucu.hatalar();
+        }
+
+        long hatali = sonuclar.stream().filter(s -> !s.sorun().isEmpty()).count();
+        boolean basarili = hatali == 0 && senaryolar.size() >= EN_AZ_SENARYO;
+        String metin = raporYaz(sonuclar, hatali, basarili, loglar, yorumla(kurallar, testAdlari, sonuclar, loglar));
+        Files.createDirectories(rapor.toAbsolutePath().getParent());
+        Files.writeString(rapor, metin);
+        System.out.println(metin);
+        return basarili;
+    }
+
+    private List<Senaryo> senaryoUret(String kurallar, String testAdlari) throws InterruptedException {
+        String gorev = """
+                Sen deneyimli bir yazılım test uzmanısın. İhale ekleme formunu bozmaya çalışan test senaryoları üret.
+                Yalnızca şu biçimde JSON döndür:
+                {"senaryolar":[{"ad":"kısa açıklama","baslik":"...","kategori":"...","aciklama":"...",
+                "yayinTarihi":"YYYY-AA-GG","sonTarih":"YYYY-AA-GG","beklenen":"KABUL veya RED"}]}
+                8 farklı senaryo yaz. En az 3 tanesi geçerli, en az 3 tanesi geçersiz olsun.
+                Sınır değerleri, boş alanları, ters tarihleri, HTML ve SQL içeren metinleri dene.""";
+        String girdi = "Bugün: " + LocalDate.now() + "\n\nGereksinimler:\n" + kurallar
+                + "\n\nZaten var olan testler: " + testAdlari;
+        Map<String, Senaryo> hepsi = new LinkedHashMap<>();
+        for (int i = 1; i <= DENEME && !yeterli(hepsi); i++) {
+            try {
+                for (JsonNode n : json.readTree(model.sor(gorev, girdi, true)).path("senaryolar")) {
+                    Senaryo s = new Senaryo(alan(n, "ad"), alan(n, "baslik"), alan(n, "kategori"), alan(n, "aciklama"),
+                            alan(n, "yayinTarihi"), alan(n, "sonTarih"), alan(n, "beklenen"));
+                    hepsi.putIfAbsent(s.form().toString(), s);
+                }
+            } catch (JsonProcessingException e) {
+                System.out.println(i + ". denemede model geçerli JSON üretmedi");
+            } catch (IOException e) {
+                System.out.println(i + ". denemede modele ulaşılamadı: " + e.getMessage());
+                Thread.sleep(3000);
+            }
+        }
+        return List.copyOf(hepsi.values());
+    }
+
+    private static boolean yeterli(Map<String, Senaryo> senaryolar) {
+        long kabul = senaryolar.values().stream().filter(KuralHakemi::kabulEdilmeli).count();
+        return senaryolar.size() >= EN_AZ_SENARYO && kabul > 0 && kabul < senaryolar.size();
+    }
+
+    private Sonuc dene(SiteIstemcisi site, Senaryo s) throws IOException, InterruptedException {
+        String beklenen = KuralHakemi.kabulEdilmeli(s) ? "KABUL" : "RED";
+        HttpResponse<String> yanit = site.gonder("/ihale-ekle", s.form());
+        String gerceklesen = switch (yanit.statusCode()) {
+            case 303 -> "KABUL";
+            case 400 -> "RED";
+            default -> "HTTP " + yanit.statusCode();
+        };
+        String sorun = "";
+        if (!gerceklesen.equals(beklenen)) {
+            sorun = "Gereksinime göre " + beklenen + " olmalıydı";
+        } else if (gerceklesen.equals("KABUL")) {
+            String sayfa = site.getir(yanit.headers().firstValue("Location").orElse("/")).body();
+            String baslik = s.baslik().strip();
+            if (baslik.contains("<") && sayfa.contains(baslik)) {
+                sorun = "Başlıktaki HTML sayfada olduğu gibi çalışıyor";
+            } else if (site.getir("/ihaleler?q=" + SiteIstemcisi.kodla(baslik)).body().contains(">0 ihale bulundu")) {
+                sorun = "Eklenen ihale aramada bulunamadı";
+            }
+        }
+        return new Sonuc(s, beklenen, gerceklesen, sorun);
+    }
+
+    private String yorumla(String kurallar, String testAdlari, List<Sonuc> sonuclar, List<String> loglar)
+            throws InterruptedException {
+        StringBuilder girdi = new StringBuilder("Gereksinimler:\n" + kurallar + "\n\nVar olan testler: " + testAdlari
+                + "\n\nSonuçlar:\n");
+        for (Sonuc s : sonuclar) {
+            girdi.append("- ").append(s.senaryo().ad()).append(": beklenen ").append(s.beklenen()).append(", gerçekleşen ")
+                    .append(s.gerceklesen()).append(s.sorun().isEmpty() ? "" : ", SORUN: " + s.sorun()).append('\n');
+        }
+        girdi.append("\nSunucu hata kayıtları: ").append(loglar.isEmpty() ? "yok" : String.join("; ", loglar));
+        try {
+            return model.sor("""
+                    Sen bir yazılım test uzmanısın. Türkçe ve en fazla 150 kelimeyle yaz.
+                    Sonuçları özetle. Sorun varsa hata kayıtlarına bakarak olası nedenini söyle.
+                    Ardından var olan testlerde eksik gördüğün en fazla 3 test durumunu maddeler hâlinde öner.
+                    Verilmeyen bir bilgiyi uydurma.""", girdi.toString(), false);
+        } catch (IOException e) {
+            return "Model yorum üretemedi: " + e.getMessage();
+        }
+    }
+
+    private String raporYaz(List<Sonuc> sonuclar, long hatali, boolean basarili, List<String> loglar, String yorum) {
+        StringBuilder r = new StringBuilder("# AI Agent test raporu\n\n");
+        r.append("**Sonuç: ").append(basarili ? "BAŞARILI" : "BAŞARISIZ").append("**\n\n");
+        r.append("Model: ").append(model.model()).append(". Çalıştırılan senaryo: ").append(sonuclar.size())
+                .append(". Bulunan hata: ").append(hatali).append(".\n\n");
+        if (sonuclar.size() < EN_AZ_SENARYO) {
+            r.append("Model yeterli senaryo üretemedi (en az ").append(EN_AZ_SENARYO).append(" gerekli).\n\n");
+        }
+        r.append("| Senaryo | Başlık | Tarihler | Gereksinim | Site | Modelin tahmini | Sorun |\n|---|---|---|---|---|---|---|\n");
+        for (Sonuc s : sonuclar) {
+            Senaryo t = s.senaryo();
+            r.append("| ").append(hucre(t.ad())).append(" | ").append(hucre(t.baslik())).append(" | ")
+                    .append(hucre(t.yayinTarihi() + " / " + t.sonTarih())).append(" | ").append(s.beklenen()).append(" | ")
+                    .append(s.gerceklesen()).append(" | ").append(hucre(t.modelBeklentisi())).append(" | ")
+                    .append(s.sorun().isEmpty() ? "-" : s.sorun()).append(" |\n");
+        }
+        if (!loglar.isEmpty()) {
+            r.append("\n## Sunucu hata kayıtları\n\n");
+            loglar.forEach(l -> r.append("- ").append(hucre(l)).append('\n'));
+        }
+        return r.append("\n## Modelin yorumu\n\n").append(yorum.strip()).append('\n').toString();
+    }
+
+    private static List<String> testAdlari(Path klasor) throws IOException {
+        List<String> adlar = new ArrayList<>();
+        try (Stream<Path> dosyalar = Files.list(klasor)) {
+            for (Path p : dosyalar.sorted().toList()) {
+                Matcher m = Pattern.compile("@Test\\s+void (\\w+)").matcher(Files.readString(p));
+                while (m.find()) {
+                    adlar.add(m.group(1));
+                }
+            }
+        }
+        return adlar;
+    }
+
+    private static String hucre(String metin) {
+        String tek = metin.replaceAll("\\s+", " ").replace("|", "\\|").replace("<", "&lt;");
+        return tek.length() > 70 ? tek.substring(0, 70) + "..." : tek;
+    }
+
+    private static String alan(JsonNode n, String ad) {
+        return n.path(ad).asText("");
+    }
+
+    private static String ayar(String ad, String varsayilan) {
+        String deger = System.getenv(ad);
+        return deger == null || deger.isBlank() ? varsayilan : deger;
+    }
+}
