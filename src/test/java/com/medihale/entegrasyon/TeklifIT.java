@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.medihale.Sunucu;
 import com.medihale.Veritabani;
 import com.medihale.ajan.SiteIstemcisi;
-import com.medihale.destek.TestSaati;
+import com.medihale.ajan.IlerleyenSaat;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +24,7 @@ class TeklifIT {
     private static final String FIYAT = "48317.29";
     private static final String FIYAT_EKRANDA = "48.317,29";
 
-    private final TestSaati saat = new TestSaati();
+    private final IlerleyenSaat saat = new IlerleyenSaat();
     private Sunucu sunucu;
     private SiteIstemcisi kurum;
     private SiteIstemcisi firmaA;

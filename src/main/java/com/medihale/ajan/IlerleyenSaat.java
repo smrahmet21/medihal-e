@@ -1,4 +1,4 @@
-package com.medihale.destek;
+package com.medihale.ajan;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -6,8 +6,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-/** Testlerin günü ilerletebildiği saat. */
-public class TestSaati extends Clock {
+/** Testlerin ve ajanın günü ilerletebildiği saat. */
+public class IlerleyenSaat extends Clock {
 
     private volatile Instant an = Instant.now();
 

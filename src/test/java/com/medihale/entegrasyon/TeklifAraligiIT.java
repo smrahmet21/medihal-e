@@ -15,7 +15,7 @@ import com.medihale.TeklifServisi;
 import com.medihale.Urun;
 import com.medihale.UrunDeposu;
 import com.medihale.Veritabani;
-import com.medihale.destek.TestSaati;
+import com.medihale.ajan.IlerleyenSaat;
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -31,7 +31,7 @@ class TeklifAraligiIT {
     private static final String ELDIVEN = "Cerrahi eldiven";
     private static final String ONLUK = "Ameliyat önlüğü";
 
-    private final TestSaati saat = new TestSaati();
+    private final IlerleyenSaat saat = new IlerleyenSaat();
     private final List<Kullanici> firmalar = new ArrayList<>();
     private Veritabani vt;
     private KullaniciServisi kullanicilar;

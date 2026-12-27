@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.medihale.Sunucu;
 import com.medihale.Veritabani;
-import com.medihale.destek.TestSaati;
+import com.medihale.ajan.IlerleyenSaat;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -24,7 +24,7 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 class TeklifAkisiE2E {
 
-    private final TestSaati saat = new TestSaati();
+    private final IlerleyenSaat saat = new IlerleyenSaat();
     private Sunucu sunucu;
     private WebDriver tarayici;
     private WebDriverWait bekle;
