@@ -1,5 +1,7 @@
 # MEDİHAL-E
 
+Canlı site: https://medihal-e.onrender.com
+
 Medikal ihalelerin duyurulduğu, firmaların kendilerini ve ürünlerini tanıtabildiği Java tabanlı bir web uygulaması. Yazılım Doğrulama ve Geçerleme dersi projesidir.
 
 ## Özellikler
@@ -51,4 +53,4 @@ Render'da bu repoya bağlı, Docker kullanan bir Web Service açılır ve otomat
 - Secret `RENDER_DEPLOY_HOOK`: Render servisinin deploy hook adresi
 - Variable `SITE_URL`: sitenin adresi, sonunda eğik çizgi olmadan
 
-Bunlar yokken pipeline imajı oluşturur, test eder ve GitHub Packages'a gönderir; canlı site adımını atlar. Veritabanı uygulamanın diskindedir, Render'ın ücretsiz planında her yeni yayında örnek verilere döner.
+Bunlar yokken pipeline imajı oluşturur, test eder ve GitHub Packages'a gönderir; canlı site adımını atlar. Veritabanı uygulamanın diskindedir, Render'ın ücretsiz planında site uyuduğunda, yeniden başladığında ve her yeni yayında örnek verilere döner.

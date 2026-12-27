@@ -10,7 +10,7 @@ WORKDIR /home/medihale
 COPY --from=derleme /proje/target/classes classes
 COPY --from=derleme /proje/target/lib lib
 USER medihale
-ARG SURUM=yerel
+ARG SURUM=
 ENV SURUM=$SURUM
 EXPOSE 8080
 CMD ["java", "-cp", "classes:lib/*", "com.medihale.Uygulama"]
