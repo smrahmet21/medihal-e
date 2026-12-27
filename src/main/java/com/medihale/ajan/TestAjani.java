@@ -65,7 +65,8 @@ public class TestAjani {
 
         long hatali = sonuclar.stream().filter(s -> !s.sorun().isEmpty()).count();
         boolean basarili = hatali == 0 && senaryolar.size() >= EN_AZ_SENARYO;
-        String metin = raporYaz(sonuclar, hatali, basarili, loglar, yorumla(kurallar, testAdlari, sonuclar, loglar));
+        String metin = raporYaz(sonuclar, hatali, basarili, loglar,
+                hatali == 0 ? "" : hataNedeni(kurallar, sonuclar, loglar), testOnerisi(kurallar, testAdlari, sonuclar));
         Files.createDirectories(rapor.toAbsolutePath().getParent());
         Files.writeString(rapor, metin);
         System.out.println(metin);
@@ -136,28 +137,35 @@ public class TestAjani {
         return metin.contains("<") && sayfa.contains(metin);
     }
 
-    private String yorumla(String kurallar, String testAdlari, List<Sonuc> sonuclar, List<String> loglar)
-            throws InterruptedException {
-        StringBuilder girdi = new StringBuilder("Gereksinimler:\n" + kurallar + "\n\nVar olan testler: " + testAdlari
-                + "\n\nSonuçlar:\n");
-        for (Sonuc s : sonuclar) {
-            girdi.append("- ").append(s.senaryo().ad()).append(": beklenen ").append(s.beklenen()).append(", gerçekleşen ")
-                    .append(s.gerceklesen()).append(s.sorun().isEmpty() ? "" : ", SORUN: " + s.sorun()).append('\n');
-        }
+    private String hataNedeni(String kurallar, List<Sonuc> sonuclar, List<String> loglar) throws InterruptedException {
+        StringBuilder girdi = new StringBuilder("Gereksinimler:\n" + kurallar + "\n\nBaşarısız senaryolar:\n");
+        sonuclar.stream().filter(s -> !s.sorun().isEmpty()).forEach(s -> girdi.append("- ").append(s.senaryo().form())
+                .append(" -> site: ").append(s.gerceklesen()).append(", sorun: ").append(s.sorun()).append('\n'));
         girdi.append("\nSunucu hata kayıtları: ").append(loglar.isEmpty() ? "yok" : String.join("; ", loglar));
+        return sorVeyaAcikla("""
+                Sen bir yazılım test uzmanısın. Başarısız senaryoların olası nedenini Türkçe ve en fazla 100 kelimeyle açıkla.
+                Yalnızca verilen bilgileri kullan.""", girdi.toString());
+    }
+
+    private String testOnerisi(String kurallar, String testAdlari, List<Sonuc> sonuclar) throws InterruptedException {
+        String denenen = String.join(", ", sonuclar.stream().map(s -> s.senaryo().ad()).toList());
+        return sorVeyaAcikla("""
+                Sen bir yazılım test uzmanısın. İhale ekleme formu için en fazla 3 yeni test durumu öner.
+                Zaten kapsanan bir durumu ya da benzerini önerme. Her öneriyi Türkçe, tek cümlelik bir madde olarak yaz.
+                Sonuçlar hakkında yorum yapma.""",
+                "Gereksinimler:\n" + kurallar + "\n\nZaten kapsanan durumlar: " + testAdlari + ", " + denenen);
+    }
+
+    private String sorVeyaAcikla(String gorev, String girdi) throws InterruptedException {
         try {
-            return model.sor("""
-                    Sen bir yazılım test uzmanısın. Türkçe ve en fazla 150 kelimeyle yaz.
-                    Sonuçları özetle. Sorun varsa hata kayıtlarına bakarak olası nedenini söyle.
-                    Ardından "Var olan testler" listesinde ve "Sonuçlar" bölümünde karşılığı bulunmayan
-                    en fazla 3 yeni test durumu öner. Listede benzeri olan bir testi önerme.
-                    Verilmeyen bir bilgiyi uydurma.""", girdi.toString(), false);
+            return model.sor(gorev, girdi, false).strip();
         } catch (IOException e) {
-            return "Model yorum üretemedi: " + e.getMessage();
+            return "Model yanıt veremedi: " + e.getMessage();
         }
     }
 
-    private String raporYaz(List<Sonuc> sonuclar, long hatali, boolean basarili, List<String> loglar, String yorum) {
+    private String raporYaz(List<Sonuc> sonuclar, long hatali, boolean basarili, List<String> loglar,
+                            String neden, String oneri) {
         StringBuilder r = new StringBuilder("# AI Agent test raporu\n\n");
         r.append("**Sonuç: ").append(basarili ? "BAŞARILI" : "BAŞARISIZ").append("**\n\n");
         r.append("Model: ").append(model.model()).append(". Çalıştırılan senaryo: ").append(sonuclar.size())
@@ -178,7 +186,11 @@ public class TestAjani {
             r.append("\n## Sunucu hata kayıtları\n\n");
             loglar.forEach(l -> r.append("- ").append(hucre(l)).append('\n'));
         }
-        return r.append("\n## Modelin yorumu\n\n").append(yorum.strip()).append('\n').toString();
+        if (!neden.isEmpty()) {
+            r.append("\n## Modele göre olası neden\n\n").append(neden).append('\n');
+        }
+        return r.append("\n## Modelin yeni test önerileri\n\nBu öneriler modelindir, uygulamadan önce kontrol edilmelidir.\n\n")
+                .append(oneri).append('\n').toString();
     }
 
     private static List<String> testAdlari(Path klasor) throws IOException {

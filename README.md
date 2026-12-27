@@ -28,7 +28,7 @@ Her push'ta `.github/workflows/ci.yml` çalışır. Bir aşama başarısız olur
 2. Dil modelinden JSON biçiminde yeni test senaryoları ister.
 3. Senaryoları çalışan sitede dener.
 4. Sonuçları `KuralHakemi` sınıfındaki gereksinim kurallarıyla karşılaştırır. Geçti/kaldı kararını model değil bu sınıf verir; böylece modelin yanlış tahmini pipeline'ı bozmaz.
-5. Modelden sonuçları yorumlamasını ve eksik testleri önermesini ister, raporu `target/ajan-raporu.md` dosyasına yazar.
+5. Sonuç tablosunu kendisi yazar. Hata varsa modele olası nedenini, her durumda da yeni test önerilerini sorar. Rapor `target/ajan-raporu.md` dosyasındadır.
 
 ## Bilgisayarda çalıştırma
 
