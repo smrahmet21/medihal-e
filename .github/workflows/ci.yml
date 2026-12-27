@@ -77,7 +77,7 @@ jobs:
       - run: mvn -B package -DskipTests
       - name: Yerel dil modelini hazirla
         run: |
-          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH=8192 ollama/ollama
           curl -s -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:11434
           docker exec ollama ollama pull "$LLM_MODEL"
       - name: Ajani calistir

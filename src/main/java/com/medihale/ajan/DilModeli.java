@@ -36,6 +36,7 @@ public class DilModeli {
                 .add(json.createObjectNode().put("role", "user").put("content", girdi));
         if (jsonIste) {
             istek.putObject("response_format").put("type", "json_object");
+            istek.put("max_tokens", 4000);
         }
         HttpResponse<String> yanit = istemci.send(HttpRequest.newBuilder(URI.create(adres + "/chat/completions"))
                 .timeout(Duration.ofMinutes(10))
