@@ -90,6 +90,17 @@ class TestAjaniTest {
     }
 
     @Test
+    void modelinYazmadigiAlanlarOrnekIhaledenGelir() throws Exception {
+        Senaryo s = Senaryo.oku(new ObjectMapper().readTree("{\"gereksinim\":\"G4\",\"sonTarih\":\"\",\"miktar\":5}"),
+                IhaleAlani.ORNEK_IHALE);
+
+        assertEquals("", s.sonTarih());
+        assertEquals("5", s.miktar());
+        assertEquals("Hasta Monitörü Alımı", s.baslik());
+        assertEquals(List.of("G4"), KuralHakemi.ihlaller(s));
+    }
+
+    @Test
     void modelSenaryoUretemezseBasarisizBiter() throws Exception {
         assertFalse(calistir());
 

@@ -7,10 +7,13 @@ import java.util.Map;
 public record Senaryo(String ad, String gereksinim, String neden, String baslik, String kategori, String istenenUrun,
                       String miktar, String aciklama, String yayinTarihi, String sonTarih, String modelBeklentisi) {
 
-    static Senaryo oku(JsonNode n) {
-        return new Senaryo(alan(n, "ad"), alan(n, "gereksinim"), alan(n, "neden"), alan(n, "baslik"),
-                alan(n, "kategori"), alan(n, "istenenUrun"), alan(n, "miktar"), alan(n, "aciklama"),
-                alan(n, "yayinTarihi"), alan(n, "sonTarih"), alan(n, "beklenen"));
+    /** Modelin yazmadığı form alanları örnek ihaleden gelir. Boş yazdığı alan boş kalır. */
+    static Senaryo oku(JsonNode n, Map<String, String> ornek) {
+        Map<String, String> f = new LinkedHashMap<>(ornek);
+        f.replaceAll((ad, deger) -> n.has(ad) ? alan(n, ad) : deger);
+        return new Senaryo(alan(n, "ad"), alan(n, "gereksinim"), alan(n, "neden"), f.get("baslik"), f.get("kategori"),
+                f.get("istenenUrun"), f.get("miktar"), f.get("aciklama"), f.get("yayinTarihi"), f.get("sonTarih"),
+                alan(n, "beklenen"));
     }
 
     static String alan(JsonNode n, String ad) {

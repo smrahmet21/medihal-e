@@ -5,12 +5,14 @@ import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** İhale ekleme formunu dener. */
 final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
@@ -18,6 +20,10 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
     /** Bozulmaz, kurallara uyan bir ihaleyle denenir. */
     private static final Set<String> UYARAK_DENENEN = Set.of("G6", "G7");
     private static final Pattern SAYFADAKI_HATA = Pattern.compile("id=\"hata\"[^>]*>([^<]*)<");
+    /** Model yalnızca bundan farklı alanları yazar; yanıt kısalır ve istemeden ikinci bir kural bozulmaz. */
+    static final Map<String, String> ORNEK_IHALE = Map.of("baslik", "Hasta Monitörü Alımı", "kategori", "Tıbbi Cihaz",
+            "istenenUrun", "Hasta monitörü", "miktar", "10", "aciklama", "Yoğun bakım için monitör alınacaktır.",
+            "yayinTarihi", "2027-03-01", "sonTarih", "2027-03-15");
 
     record Deneme(Senaryo senaryo, List<String> ihlaller, int httpKodu, String gerceklesen, String sayfadakiMesaj,
                   List<String> sunucuHatalari, String sorun) {
@@ -47,18 +53,20 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
         return """
                 Sen bir yazılım test ajanısın. Bir sitenin ihale ekleme formunu, verilen gereksinimlere göre deniyorsun.
                 Hangi değerleri deneyeceğine gereksinimleri okuyarak kendin karar ver.
+                Bütün kurallara uyan örnek ihale:
+                {"baslik":"%s","kategori":"%s","istenenUrun":"%s","miktar":"%s","aciklama":"%s","yayinTarihi":"%s","sonTarih":"%s"}
                 Kurallar:
-                - Bir kuralı bozman istenirse yalnızca o kuralı boz, diğer bütün alanlar geçerli kalsın.
+                - Her senaryoda örnek ihalenin yalnızca değiştirdiğin alanlarını yaz. Yazmadığın alanlar örnekteki gibi kalır.
+                - Bir kuralı bozman istenirse yalnızca o kuralı boz.
                 - Kural bir sınır koyuyorsa sınırı açıkça aşan bir değer seç.
                 - Alanlara gerçekçi değerler yaz, yer tutucu kullanma.
-                - "istenenUrun" değerini, seçtiğin kategorinin gereksinimlerde yazan ürünlerinden harfi harfine kopyala.
-                - "gereksinim" denediğin kuralın numarası, "neden" bu değeri niçin seçtiğindir.
+                - "gereksinim" denediğin kuralın numarası, "neden" bu değeri niçin seçtiğindir, en fazla 10 kelime.
                 - "beklenen": site gereksinimlere göre ihaleyi kabul etmeliyse KABUL, etmemeliyse RED.
                 Yalnızca şu biçimde JSON döndür:
-                {"senaryolar":[{"gereksinim":"G7","neden":"Kurallara uyan ihale kabul edilmeli","ad":"Olağan ihale",
-                "baslik":"Hasta Monitörü Alımı","kategori":"Tıbbi Cihaz","istenenUrun":"Hasta monitörü","miktar":"10",
-                "aciklama":"Yoğun bakım için 10 adet monitör alınacaktır.","yayinTarihi":"2027-03-01",
-                "sonTarih":"2027-03-15","beklenen":"KABUL"}]}""";
+                {"senaryolar":[{"gereksinim":"G7","neden":"Kurallara uyan ihale kabul edilmeli","ad":"Sedye alımı",
+                "baslik":"Sedye Alımı","kategori":"Hastane Mobilyası","istenenUrun":"Sedye","beklenen":"KABUL"}]}"""
+                .formatted(Stream.of("baslik", "kategori", "istenenUrun", "miktar", "aciklama", "yayinTarihi", "sonTarih")
+                        .map(ORNEK_IHALE::get).toArray());
     }
 
     @Override
@@ -78,7 +86,7 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
 
     @Override
     public Senaryo ayikla(JsonNode n) {
-        return n.isObject() && n.has("baslik") ? Senaryo.oku(n) : null;
+        return n.has("gereksinim") ? Senaryo.oku(n, ORNEK_IHALE) : null;
     }
 
     @Override

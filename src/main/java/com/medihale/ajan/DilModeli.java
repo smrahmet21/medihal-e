@@ -34,9 +34,10 @@ public class DilModeli {
         istek.putArray("messages")
                 .add(json.createObjectNode().put("role", "system").put("content", gorev))
                 .add(json.createObjectNode().put("role", "user").put("content", girdi));
+        // Ekran kartsız CI makinesinde uzayan bir yanıt, istek süresini aşıp baştan denenmesin.
+        istek.put("max_tokens", jsonIste ? 2500 : 500);
         if (jsonIste) {
             istek.putObject("response_format").put("type", "json_object");
-            istek.put("max_tokens", 4000);
         }
         HttpResponse<String> yanit = istemci.send(HttpRequest.newBuilder(URI.create(adres + "/chat/completions"))
                 .timeout(Duration.ofMinutes(10))

@@ -98,7 +98,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 - Bir senaryoda en fazla 6 adım olsun. Listede olmayan işlem ve hesap kullanma.
                 - Bir teklif okunmadan, değiştirilmeden veya kazanan seçilmeden önce aynı senaryoda verilmiş olmalı.
                 - Bir kuralı denerken başka bir kuralı bozma.
-                - "gereksinim" denediğin kuralın numarası, "neden" bu adımları niçin seçtiğindir.
+                - "gereksinim" denediğin kuralın numarası, "neden" bu adımları niçin seçtiğindir, en fazla 10 kelime.
                 Yalnızca şu biçimde JSON döndür:
                 {"senaryolar":[{"gereksinim":"kural numarası","neden":"kısa açıklama","ad":"kısa ad","adimlar":[
                 {"kim":"firmaA","islem":"teklif_ver","birimFiyat":"48.50"},{"islem":"gun_ilerlet","gun":2},
