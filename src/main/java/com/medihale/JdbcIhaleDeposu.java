@@ -18,9 +18,10 @@ public class JdbcIhaleDeposu implements IhaleDeposu {
 
     @Override
     public long ekle(Ihale i) {
-        return vt.ekle("INSERT INTO ihale (kurum_id, baslik, kategori, aciklama, yayin_tarihi, son_tarih) "
-                        + "VALUES (?, ?, ?, ?, ?, ?)",
-                i.kurumId(), i.baslik(), i.kategori(), i.aciklama(), i.yayinTarihi(), i.sonTarih());
+        return vt.ekle("INSERT INTO ihale (kurum_id, baslik, kategori, istenen_urun, miktar, sartlar, aciklama, "
+                        + "yayin_tarihi, son_tarih) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                i.kurumId(), i.baslik(), i.kategori(), i.istenenUrun(), i.miktar(), i.sartlar(), i.aciklama(),
+                i.yayinTarihi(), i.sonTarih());
     }
 
     @Override
@@ -35,7 +36,8 @@ public class JdbcIhaleDeposu implements IhaleDeposu {
 
     private static Ihale esle(ResultSet r) throws SQLException {
         return new Ihale(r.getLong("id"), r.getLong("kurum_id"), r.getString("kurum"), r.getString("baslik"),
-                r.getString("kategori"), r.getString("aciklama"),
+                r.getString("kategori"), r.getString("istenen_urun"), r.getInt("miktar"), r.getString("sartlar"),
+                r.getString("aciklama"),
                 r.getObject("yayin_tarihi", LocalDate.class), r.getObject("son_tarih", LocalDate.class));
     }
 }

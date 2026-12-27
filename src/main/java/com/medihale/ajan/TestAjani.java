@@ -75,15 +75,17 @@ public class TestAjani {
 
     private List<Senaryo> senaryoUret(String kurallar, String testAdlari) throws InterruptedException {
         String gorev = """
-                Sen deneyimli bir yazılım test uzmanısın. İhale ekleme formu için birbirinden farklı 8 test senaryosu üret.
+                Sen deneyimli bir yazılım test uzmanısın. İhale ekleme formu için birbirinden farklı 10 test senaryosu üret.
                 Alanlara gerçek değerler yaz; "Başlık" veya "Açıklama" gibi yer tutucular kullanma.
                 Her senaryo farklı bir gereksinimi veya sınırı denesin: olağan bir ihale, aynı gün başlayıp biten ihale,
                 çok kısa başlık, çok kısa açıklama, listede olmayan kategori, son tarihi yayın tarihinden önce olan ihale,
-                başlığında HTML olan ihale, açıklamasında SQL olan ihale.
+                başlığında HTML olan ihale, açıklamasında SQL olan ihale, başka kategorinin ürününü isteyen ihale,
+                miktarı 0 olan ihale. Denenen kural dışındaki alanlar kurallara uygun olsun. "istenenUrun" değerini,
+                gereksinimlerde seçtiğin kategorinin yanında yazan ürünlerden harfi harfine kopyala.
                 "beklenen" alanını gereksinimlere göre belirle: kurala uyuyorsa KABUL, uymuyorsa RED.
                 Yalnızca şu biçimde JSON döndür:
                 {"senaryolar":[{"ad":"Olağan ihale","baslik":"Hasta Monitörü Alımı","kategori":"Tıbbi Cihaz",
-                "aciklama":"Yoğun bakım için 10 adet monitör alınacaktır.","yayinTarihi":"2027-03-01",
+                "istenenUrun":"Hasta monitörü","miktar":"10","aciklama":"Yoğun bakım için 10 adet monitör alınacaktır.","yayinTarihi":"2027-03-01",
                 "sonTarih":"2027-03-15","beklenen":"KABUL"}]}""";
         String girdi = "Bugün: " + LocalDate.now() + "\n\nGereksinimler:\n" + kurallar
                 + "\n\nZaten var olan testler: " + testAdlari;
@@ -91,8 +93,8 @@ public class TestAjani {
         for (int i = 1; i <= DENEME && !yeterli(hepsi); i++) {
             try {
                 for (JsonNode n : json.readTree(model.sor(gorev, girdi, true)).path("senaryolar")) {
-                    Senaryo s = new Senaryo(alan(n, "ad"), alan(n, "baslik"), alan(n, "kategori"), alan(n, "aciklama"),
-                            alan(n, "yayinTarihi"), alan(n, "sonTarih"), alan(n, "beklenen"));
+                    Senaryo s = new Senaryo(alan(n, "ad"), alan(n, "baslik"), alan(n, "kategori"),
+                            alan(n, "istenenUrun"), alan(n, "miktar"), alan(n, "aciklama"), alan(n, "yayinTarihi"), alan(n, "sonTarih"), alan(n, "beklenen"));
                     hepsi.putIfAbsent(s.form().toString(), s);
                 }
             } catch (JsonProcessingException e) {
@@ -173,11 +175,12 @@ public class TestAjani {
         if (sonuclar.size() < EN_AZ_SENARYO) {
             r.append("Model yeterli senaryo üretemedi (en az ").append(EN_AZ_SENARYO).append(" gerekli).\n\n");
         }
-        r.append("| Senaryo | Başlık | Kategori | Açıklama | Tarihler | Gereksinim | Site | Modelin tahmini | Sorun |\n|---|---|---|---|---|---|---|---|---|\n");
+        r.append("| Senaryo | Başlık | Kategori | Ürün ve miktar | Açıklama | Tarihler | Gereksinim | Site | Modelin tahmini | Sorun |\n|---|---|---|---|---|---|---|---|---|---|\n");
         for (Sonuc s : sonuclar) {
             Senaryo t = s.senaryo();
             r.append("| ").append(hucre(t.ad())).append(" | ").append(hucre(t.baslik())).append(" | ")
-                    .append(hucre(t.kategori())).append(" | ").append(hucre(t.aciklama())).append(" | ")
+                    .append(hucre(t.kategori())).append(" | ").append(hucre(t.istenenUrun() + ", " + t.miktar()))
+                    .append(" | ").append(hucre(t.aciklama())).append(" | ")
                     .append(hucre(t.yayinTarihi() + " / " + t.sonTarih())).append(" | ").append(s.beklenen()).append(" | ")
                     .append(s.gerceklesen()).append(" | ").append(hucre(t.modelBeklentisi())).append(" | ")
                     .append(s.sorun().isEmpty() ? "-" : s.sorun()).append(" |\n");

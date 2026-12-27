@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.medihale.Ihale;
 import com.medihale.IhaleDurumu;
 import com.medihale.KuralHatasi;
+import com.medihale.UrunTuru;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +17,14 @@ class IhaleTest {
     private static final LocalDate SON = LocalDate.of(2027, 1, 20);
 
     static Ihale ihale(String baslik, String kategori, String aciklama, LocalDate yayin, LocalDate son) {
-        return new Ihale(0, 1, "Örnek Hastanesi", baslik, kategori, aciklama, yayin, son);
+        String urun = UrunTuru.LISTE.stream().filter(u -> u.kategori().equals(kategori)).map(UrunTuru::ad)
+                .findFirst().orElse("Cerrahi eldiven");
+        return new Ihale(0, 1, "Örnek Hastanesi", baslik, kategori, urun, 10, "", aciklama, yayin, son);
+    }
+
+    private static Ihale istekle(String urun, int miktar, String sartlar) {
+        return new Ihale(0, 1, "Örnek Hastanesi", "Eldiven Alımı", "Cerrahi Malzeme", urun, miktar, sartlar,
+                "Steril eldiven alınacaktır.", YAYIN, SON);
     }
 
     private static Ihale gecerli() {
@@ -67,6 +75,28 @@ class IhaleTest {
     @Test
     void listedeOlmayanKategoriKabulEdilmez() {
         assertThrows(KuralHatasi.class, () -> ihale("Maske Alımı", "Gıda", "Maske alınacaktır.", YAYIN, SON));
+    }
+
+    @Test
+    void miktarSinirlariUygulanir() {
+        assertThrows(KuralHatasi.class, () -> istekle("Cerrahi eldiven", 0, ""));
+        assertDoesNotThrow(() -> istekle("Cerrahi eldiven", 1, ""));
+        assertDoesNotThrow(() -> istekle("Cerrahi eldiven", 1_000_000, ""));
+        assertThrows(KuralHatasi.class, () -> istekle("Cerrahi eldiven", 1_000_001, ""));
+    }
+
+    @Test
+    void istenenUrunSecilenKategoridenOlmali() {
+        assertEquals("çift", istekle("Cerrahi eldiven", 5, "").birim());
+        assertThrows(KuralHatasi.class, () -> istekle("Hasta yatağı", 5, ""));
+        assertThrows(KuralHatasi.class, () -> istekle("Olmayan ürün", 5, ""));
+        assertThrows(KuralHatasi.class, () -> istekle(null, 5, ""));
+    }
+
+    @Test
+    void teknikSartlarBinKarakteriGecemez() {
+        assertDoesNotThrow(() -> istekle("Cerrahi eldiven", 5, "a".repeat(1000)));
+        assertThrows(KuralHatasi.class, () -> istekle("Cerrahi eldiven", 5, "a".repeat(1001)));
     }
 
     @Test

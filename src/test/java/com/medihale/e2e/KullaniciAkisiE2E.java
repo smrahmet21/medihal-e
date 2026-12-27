@@ -76,6 +76,8 @@ class KullaniciAkisiE2E {
         bekle.until(ExpectedConditions.presenceOfElementLocated(By.id("baslik")));
         yaz("baslik", "Santrifüj Alımı");
         sec("kategori", "Laboratuvar");
+        sec("istenenUrun", "Santrifüj cihazı");
+        yaz("miktar", "3");
         yaz("aciklama", "Merkez laboratuvarı için santrifüj alınacaktır.");
         tarihYaz("yayinTarihi", LocalDate.now());
         tarihYaz("sonTarih", LocalDate.now().plusDays(10));

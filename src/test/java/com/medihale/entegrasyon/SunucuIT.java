@@ -47,6 +47,8 @@ class SunucuIT {
         Map<String, String> f = new HashMap<>();
         f.put("baslik", "Serum Seti Alımı");
         f.put("kategori", "Sarf Malzemesi");
+        f.put("istenenUrun", "Serum seti");
+        f.put("miktar", "500");
         f.put("aciklama", "Servisler için serum seti alınacaktır.");
         f.put("yayinTarihi", LocalDate.now().toString());
         f.put("sonTarih", LocalDate.now().plusDays(3).toString());
@@ -70,6 +72,8 @@ class SunucuIT {
 
         assertEquals(1, liste.size());
         assertEquals("Serum Seti Alımı", liste.get(0).get("baslik").asText());
+        assertEquals("Serum seti", liste.get(0).get("istenenUrun").asText());
+        assertEquals(500, liste.get(0).get("miktar").asInt());
         assertEquals("ACIK", liste.get(0).get("durum").asText());
     }
 

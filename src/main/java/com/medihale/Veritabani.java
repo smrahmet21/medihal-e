@@ -32,6 +32,9 @@ public class Veritabani implements AutoCloseable {
             kurum_id BIGINT NOT NULL REFERENCES kullanici(id),
             baslik VARCHAR(150) NOT NULL,
             kategori VARCHAR(40) NOT NULL,
+            istenen_urun VARCHAR(60) NOT NULL,
+            miktar INT NOT NULL,
+            sartlar VARCHAR(1000) NOT NULL,
             aciklama VARCHAR(2000) NOT NULL,
             yayin_tarihi DATE NOT NULL,
             son_tarih DATE NOT NULL)
@@ -51,6 +54,18 @@ public class Veritabani implements AutoCloseable {
             ihale_id BIGINT NOT NULL REFERENCES ihale(id),
             metin VARCHAR(300) NOT NULL,
             okundu BOOLEAN DEFAULT FALSE NOT NULL)
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS teklif (
+            id UUID PRIMARY KEY,
+            ihale_id BIGINT NOT NULL REFERENCES ihale(id),
+            firma_id BIGINT NOT NULL REFERENCES kullanici(id),
+            urun_id BIGINT NOT NULL REFERENCES urun(id),
+            birim_fiyat DECIMAL(15, 2) NOT NULL,
+            teslim_gunu INT NOT NULL,
+            aciklama VARCHAR(1000) NOT NULL,
+            sonuc VARCHAR(10) NOT NULL,
+            UNIQUE (ihale_id, firma_id))
         """
     };
 

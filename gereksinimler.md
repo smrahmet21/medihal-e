@@ -7,3 +7,10 @@
 - G5: Son tarih yayın tarihinden önce olamaz, aynı gün olabilir.
 - G6: Başlık ve açıklamadaki HTML kabul edilir ama sayfada düz metin olarak gösterilir, çalıştırılmaz.
 - G7: Kabul edilen ihale aramada bulunabilmelidir.
+- G9: Miktar 1 ile 1000000 arasında tam sayı olmalıdır. İstenen ürün, seçilen kategorinin ürünlerinden biri olmalıdır:
+  - Cerrahi Malzeme: Cerrahi eldiven, Ameliyat önlüğü, Dikiş ipliği
+  - Tıbbi Cihaz: Tansiyon aleti, Hasta monitörü, Ateş ölçer
+  - Laboratuvar: Biyokimya kiti, Santrifüj cihazı, Kan alma tüpü
+  - İlaç: Serum fizyolojik, Ağrı kesici, Antibiyotik
+  - Sarf Malzemesi: Cerrahi maske, Serum seti, Enjektör
+  - Hastane Mobilyası: Hasta yatağı, Sedye, Tekerlekli sandalye

@@ -2,12 +2,19 @@ package com.medihale.ajan;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.Set;
+import java.util.List;
+import java.util.Map;
 
 public final class KuralHakemi {
 
-    private static final Set<String> KATEGORILER = Set.of("Cerrahi Malzeme", "Tıbbi Cihaz", "Laboratuvar",
-            "İlaç", "Sarf Malzemesi", "Hastane Mobilyası");
+    // Uygulamadaki listeden bilerek alınmadı: hakem, sitenin listesindeki hatayı da yakalayabilmeli.
+    private static final Map<String, List<String>> URUNLER = Map.of(
+            "Cerrahi Malzeme", List.of("Cerrahi eldiven", "Ameliyat önlüğü", "Dikiş ipliği"),
+            "Tıbbi Cihaz", List.of("Tansiyon aleti", "Hasta monitörü", "Ateş ölçer"),
+            "Laboratuvar", List.of("Biyokimya kiti", "Santrifüj cihazı", "Kan alma tüpü"),
+            "İlaç", List.of("Serum fizyolojik", "Ağrı kesici", "Antibiyotik"),
+            "Sarf Malzemesi", List.of("Cerrahi maske", "Serum seti", "Enjektör"),
+            "Hastane Mobilyası", List.of("Hasta yatağı", "Sedye", "Tekerlekli sandalye"));
 
     private KuralHakemi() {
     }
@@ -19,8 +26,13 @@ public final class KuralHakemi {
         LocalDate son = tarih(s.sonTarih());
         return baslik >= 3 && baslik <= 150
                 && aciklama >= 10 && aciklama <= 2000
-                && KATEGORILER.contains(s.kategori())
+                && URUNLER.getOrDefault(s.kategori(), List.of()).contains(s.istenenUrun())
+                && miktarUygun(s.miktar().strip())
                 && yayin != null && son != null && !son.isBefore(yayin);
+    }
+
+    private static boolean miktarUygun(String metin) {
+        return metin.matches("\\d{1,9}") && Integer.parseInt(metin) >= 1 && Integer.parseInt(metin) <= 1_000_000;
     }
 
     private static LocalDate tarih(String metin) {

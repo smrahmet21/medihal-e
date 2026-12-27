@@ -21,7 +21,8 @@ public class IhaleServisi {
     public long ekle(Ihale ihale) {
         long id = depo.ekle(ihale);
         bildirici.accept(new Ihale(id, ihale.kurumId(), ihale.kurum(), ihale.baslik(), ihale.kategori(),
-                ihale.aciklama(), ihale.yayinTarihi(), ihale.sonTarih()));
+                ihale.istenenUrun(), ihale.miktar(), ihale.sartlar(), ihale.aciklama(), ihale.yayinTarihi(),
+                ihale.sonTarih()));
         return id;
     }
 
@@ -32,7 +33,8 @@ public class IhaleServisi {
     public List<Ihale> ara(String kelime, String kategori, IhaleDurumu durum, LocalDate bugun) {
         String aranan = kucult(kelime);
         return depo.hepsi().stream()
-                .filter(i -> kucult(i.baslik() + " " + i.kurum() + " " + i.aciklama()).contains(aranan))
+                .filter(i -> kucult(i.baslik() + " " + i.kurum() + " " + i.istenenUrun() + " " + i.aciklama())
+                        .contains(aranan))
                 .filter(i -> kategori == null || kategori.isEmpty() || i.kategori().equals(kategori))
                 .filter(i -> durum == null || i.durum(bugun) == durum)
                 .toList();

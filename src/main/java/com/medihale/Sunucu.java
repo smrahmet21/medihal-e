@@ -9,6 +9,7 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
@@ -17,10 +18,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 public class Sunucu implements AutoCloseable {
 
@@ -31,19 +34,27 @@ public class Sunucu implements AutoCloseable {
     private final IhaleServisi ihaleler;
     private final UrunDeposu urunler;
     private final BildirimServisi bildirimler;
+    private final TeklifServisi teklifler;
+    private final Clock saat;
     private final HttpServer http;
     private final ExecutorService isciler = Executors.newFixedThreadPool(8);
     private final Map<String, Long> oturumlar = new ConcurrentHashMap<>();
     private final List<String> hatalar = new CopyOnWriteArrayList<>();
 
     public Sunucu(Veritabani vt, int port, boolean ornekVeri) throws IOException {
+        this(vt, port, ornekVeri, Clock.systemDefaultZone());
+    }
+
+    public Sunucu(Veritabani vt, int port, boolean ornekVeri, Clock saat) throws IOException {
         this.vt = vt;
+        this.saat = saat;
         kullanicilar = new KullaniciServisi(vt);
         urunler = new UrunDeposu(vt);
         bildirimler = new BildirimServisi(vt);
         ihaleler = new IhaleServisi(new JdbcIhaleDeposu(vt), bildirimler::yeniIhale);
+        teklifler = new TeklifServisi(vt, ihaleler, urunler, bildirimler, saat);
         if (ornekVeri) {
-            OrnekVeri.yukle(kullanicilar, urunler, ihaleler);
+            OrnekVeri.yukle(kullanicilar, urunler, ihaleler, bugun());
         }
         http = HttpServer.create(new InetSocketAddress(port), 0);
         http.setExecutor(isciler);
@@ -88,7 +99,7 @@ public class Sunucu implements AutoCloseable {
         String istek = x.getRequestMethod() + " " + yol;
         switch (istek) {
             case "GET /" -> html(x, 200, Sayfa.ana(ust(x),
-                    ihaleler.ara("", "", IhaleDurumu.ACIK, LocalDate.now()), kullanicilar.firmalar()));
+                    ihaleler.ara("", "", IhaleDurumu.ACIK, bugun()), kullanicilar.firmalar(), bugun()));
             case "GET /ihaleler" -> ihaleListesi(x);
             case "GET /ihale-ekle" -> {
                 if (rolGerekli(x, Rol.KURUM).isPresent()) {
@@ -104,6 +115,7 @@ public class Sunucu implements AutoCloseable {
             }
             case "POST /urun-ekle" -> urunEkle(x);
             case "GET /bildirimler" -> bildirimListesi(x);
+            case "GET /tekliflerim" -> tekliflerim(x);
             case "GET /kayit" -> html(x, 200, Sayfa.kayitFormu(ust(x), Map.of(), ""));
             case "POST /kayit" -> kayit(x);
             case "GET /giris" -> html(x, 200, Sayfa.girisFormu(ust(x), "", ""));
@@ -117,12 +129,21 @@ public class Sunucu implements AutoCloseable {
     }
 
     private void ayrinti(HttpExchange x, String yol) throws IOException {
-        if (x.getRequestMethod().equals("GET") && yol.matches("/(ihale|firma)/\\d{1,18}")) {
+        String yontem = x.getRequestMethod();
+        if (yontem.equals("POST") && yol.matches("/ihale/\\d{1,18}/(teklif|teklif-cek|kazanan)")) {
+            teklifIslemi(x, yol);
+            return;
+        }
+        if (yontem.equals("GET") && yol.matches("/teklif/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
+            teklifAyrintisi(x, UUID.fromString(yol.substring(8)));
+            return;
+        }
+        if (yontem.equals("GET") && yol.matches("/(ihale|firma)/\\d{1,18}")) {
             long id = Long.parseLong(yol.substring(yol.lastIndexOf('/') + 1));
             if (yol.startsWith("/ihale/")) {
                 Optional<Ihale> ihale = ihaleler.bul(id);
                 if (ihale.isPresent()) {
-                    html(x, 200, Sayfa.ihale(ust(x), ihale.get()));
+                    ihaleSayfasi(x, 200, ihale.get(), Map.of(), "");
                     return;
                 }
             } else {
@@ -133,12 +154,81 @@ public class Sunucu implements AutoCloseable {
                 }
             }
         }
+        bulunamadi(x);
+    }
+
+    private void bulunamadi(HttpExchange x) throws IOException {
         html(x, 404, Sayfa.mesaj(ust(x), "Sayfa bulunamadı", "Aradığınız kayıt silinmiş ya da adres yanlış olabilir."));
+    }
+
+    private void ihaleSayfasi(HttpExchange x, int kod, Ihale i, Map<String, String> f, String hata) throws IOException {
+        String bolum = oturum(x).map(k -> teklifBolumu(k, i, f, hata)).orElseGet(() -> Sayfa.ziyaretciTeklifi(i, bugun()));
+        html(x, kod, Sayfa.ihale(ust(x), i, bugun(), bolum));
+    }
+
+    private String teklifBolumu(Kullanici k, Ihale i, Map<String, String> f, String hata) {
+        if (k.rol() == Rol.FIRMA) {
+            return Sayfa.firmaTeklifi(i, teklifler.uygunUrunler(k, i), teklifler.firmaninTeklifi(k, i), bugun(), f, hata);
+        }
+        return teklifler.teklifSayisi(k, i)
+                .map(sayi -> Sayfa.kurumTeklifleri(i, sayi, teklifler.gelenTeklifler(k, i), bugun(), hata)).orElse("");
+    }
+
+    private void teklifIslemi(HttpExchange x, String yol) throws IOException {
+        String[] parca = yol.split("/");
+        String islem = parca[3];
+        Optional<Kullanici> k = rolGerekli(x, islem.equals("kazanan") ? Rol.KURUM : Rol.FIRMA);
+        if (k.isEmpty()) {
+            return;
+        }
+        Optional<Ihale> bulunan = ihaleler.bul(Long.parseLong(parca[2]));
+        if (bulunan.isEmpty()) {
+            bulunamadi(x);
+            return;
+        }
+        Ihale i = bulunan.get();
+        Map<String, String> f = form(x);
+        try {
+            switch (islem) {
+                case "teklif" -> teklifler.ver(k.get(), i, tamSayi(f.get("urunId"), "Bir ürün seçin."),
+                        Teklif.fiyat(f.get("birimFiyat")),
+                        tamSayi(f.get("teslimGunu"), "Teslim süresini gün olarak yazın."), f.get("aciklama"));
+                case "teklif-cek" -> teklifler.geriCek(k.get(), i);
+                default -> teklifler.kazananSec(k.get(), i, f.get("teklif"));
+            }
+            git(x, "/ihale/" + i.id());
+        } catch (KuralHatasi e) {
+            ihaleSayfasi(x, 400, i, f, e.getMessage());
+        }
+    }
+
+    private void teklifAyrintisi(HttpExchange x, UUID id) throws IOException {
+        Optional<Kullanici> k = oturum(x);
+        if (k.isEmpty()) {
+            git(x, "/giris");
+            return;
+        }
+        Optional<Teklif> teklif = teklifler.bul(k.get(), id);
+        if (teklif.isEmpty()) {
+            bulunamadi(x);
+            return;
+        }
+        html(x, 200, Sayfa.teklif(ust(x), teklif.get(), ihaleler.bul(teklif.get().ihaleId()).orElseThrow()));
+    }
+
+    private void tekliflerim(HttpExchange x) throws IOException {
+        Optional<Kullanici> firma = rolGerekli(x, Rol.FIRMA);
+        if (firma.isPresent()) {
+            List<Teklif> liste = teklifler.firmaninTeklifleri(firma.get());
+            Map<Long, Ihale> ilgili = liste.stream()
+                    .collect(Collectors.toMap(Teklif::ihaleId, t -> ihaleler.bul(t.ihaleId()).orElseThrow()));
+            html(x, 200, Sayfa.tekliflerim(ust(x), liste, ilgili, bugun()));
+        }
     }
 
     private void ihaleListesi(HttpExchange x) throws IOException {
         Map<String, String> s = coz(x.getRequestURI().getRawQuery());
-        html(x, 200, Sayfa.ihaleler(ust(x), s, ara(s)));
+        html(x, 200, Sayfa.ihaleler(ust(x), s, ara(s), bugun()));
     }
 
     private List<Ihale> ara(Map<String, String> s) {
@@ -149,7 +239,7 @@ public class Sunucu implements AutoCloseable {
                 durum = d;
             }
         }
-        return ihaleler.ara(s.getOrDefault("q", ""), s.getOrDefault("kategori", ""), durum, LocalDate.now());
+        return ihaleler.ara(s.getOrDefault("q", ""), s.getOrDefault("kategori", ""), durum, bugun());
     }
 
     private void ihaleEkle(HttpExchange x) throws IOException {
@@ -160,7 +250,9 @@ public class Sunucu implements AutoCloseable {
         Map<String, String> f = form(x);
         try {
             long id = ihaleler.ekle(new Ihale(0, kurum.get().id(), kurum.get().ad(), f.get("baslik"),
-                    f.get("kategori"), f.get("aciklama"), tarih(f.get("yayinTarihi")), tarih(f.get("sonTarih"))));
+                    f.get("kategori"), f.get("istenenUrun"),
+                    tamSayi(f.get("miktar"), "Miktar 1 ile 1.000.000 arasında tam sayı olmalı."), f.get("sartlar"),
+                    f.get("aciklama"), tarih(f.get("yayinTarihi")), tarih(f.get("sonTarih"))));
             git(x, "/ihale/" + id);
         } catch (KuralHatasi e) {
             html(x, 400, Sayfa.ihaleFormu(ust(x), f, e.getMessage()));
@@ -235,7 +327,10 @@ public class Sunucu implements AutoCloseable {
             m.put("baslik", i.baslik());
             m.put("kurum", i.kurum());
             m.put("kategori", i.kategori());
-            m.put("durum", i.durum(LocalDate.now()).name());
+            m.put("istenenUrun", i.istenenUrun());
+            m.put("miktar", i.miktar());
+            m.put("birim", i.birim());
+            m.put("durum", i.durum(bugun()).name());
             m.put("yayinTarihi", i.yayinTarihi().toString());
             m.put("sonTarih", i.sonTarih().toString());
             return m;
@@ -262,7 +357,7 @@ public class Sunucu implements AutoCloseable {
         }
         if (k.get().rol() != rol) {
             html(x, 403, Sayfa.mesaj(ust(x), "Bu sayfaya erişiminiz yok",
-                    rol == Rol.KURUM ? "İhale eklemek için kurum hesabı gerekir."
+                    rol == Rol.KURUM ? "Bu bölüm kurum hesapları içindir."
                             : "Bu bölüm firma hesapları içindir."));
             return Optional.empty();
         }
@@ -297,6 +392,18 @@ public class Sunucu implements AutoCloseable {
             }
         }
         return null;
+    }
+
+    private LocalDate bugun() {
+        return LocalDate.now(saat);
+    }
+
+    private static int tamSayi(String metin, String hata) {
+        String temiz = metin == null ? "" : metin.strip();
+        if (!temiz.matches("\\d{1,9}")) {
+            throw new KuralHatasi(hata);
+        }
+        return Integer.parseInt(temiz);
     }
 
     private static LocalDate tarih(String metin) {

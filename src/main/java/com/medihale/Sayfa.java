@@ -1,16 +1,19 @@
 package com.medihale;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public final class Sayfa {
 
-    private static final DateTimeFormatter TARIH = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("tr"));
+    private static final Locale TURKCE = Locale.forLanguageTag("tr");
+    private static final DateTimeFormatter TARIH = DateTimeFormatter.ofPattern("d MMMM yyyy", TURKCE);
 
     private Sayfa() {
     }
@@ -29,7 +32,7 @@ public final class Sayfa {
                 ? "<a class=\"dugme\" href=\"/ihale-ekle\">İhale ekle</a>"
                 : "<a href=\"/bildirimler\" id=\"bildirim\">Bildirimler"
                 + (okunmamis > 0 ? " <b class=\"sayi\">" + okunmamis + "</b>" : "")
-                + "</a><a href=\"/firma/" + k.id() + "\">Sayfam</a><a class=\"dugme\" href=\"/urun-ekle\">Ürün ekle</a>";
+                + "</a><a href=\"/tekliflerim\" id=\"tekliflerim\">Tekliflerim</a><a href=\"/firma/" + k.id() + "\">Sayfam</a><a class=\"dugme\" href=\"/urun-ekle\">Ürün ekle</a>";
         return ozel + "<form method=\"post\" action=\"/cikis\"><button class=\"duz\" id=\"cikis\">Çıkış</button></form>";
     }
 
@@ -51,17 +54,17 @@ public final class Sayfa {
                 + "</p><p><a href=\"/\">Ana sayfaya dön</a></p></main>");
     }
 
-    static String ana(String menu, List<Ihale> acik, List<Kullanici> firmalar) {
+    static String ana(String menu, List<Ihale> acik, List<Kullanici> firmalar, LocalDate bugun) {
         return cerceve("Medikal ihaleler", menu, """
                 <section class="kapak"><div class="ic"><h1>Medikal ihaleler ve tedarikçiler aynı yerde</h1>
-                <p>Kurumlar ihalelerini duyurur, firmalar ürünlerini tanıtır ve kendi alanındaki ihalelerden haberdar olur.</p>
+                <p>Kurumlar ihalelerini duyurur. Firmalar kendi alanındaki ihalelerden haberdar olur ve diğer firmaların göremediği kapalı teklifler verir.</p>
                 <form action="/ihaleler" class="ara"><input name="q" id="ara" aria-label="İhale ara" placeholder="Eldiven, tansiyon aleti, kurum adı">
                 <button id="ara-dugme">İhale ara</button></form></div></section>
                 <main class="ic"><h2>Açık ihaleler</h2>%s<h2>Firmalar</h2>%s</main>
-                """.formatted(ihaleListesi(acik), firmaListesi(firmalar)));
+                """.formatted(ihaleListesi(acik, bugun), firmaListesi(firmalar)));
     }
 
-    static String ihaleler(String menu, Map<String, String> s, List<Ihale> liste) {
+    static String ihaleler(String menu, Map<String, String> s, List<Ihale> liste, LocalDate bugun) {
         String durumlar = "<option value=\"\">Tüm durumlar</option>";
         for (IhaleDurumu d : IhaleDurumu.values()) {
             durumlar += secenek(d.name(), d.etiket, s.get("durum"));
@@ -72,16 +75,112 @@ public final class Sayfa {
                 <select name="kategori" aria-label="Kategori"><option value="">Tüm kategoriler</option>%s</select>
                 <select name="durum" id="durum" aria-label="Durum">%s</select><button id="ara-dugme">Ara</button></form>
                 <p class="not" id="sonuc">%d ihale bulundu</p>%s</main>
-                """.formatted(kacis(s.get("q")), kategoriler(s.get("kategori")), durumlar, liste.size(), ihaleListesi(liste)));
+                """.formatted(kacis(s.get("q")), kategoriler(s.get("kategori")), durumlar, liste.size(),
+                ihaleListesi(liste, bugun)));
     }
 
-    static String ihale(String menu, Ihale i) {
+    static String ihale(String menu, Ihale i, LocalDate bugun, String teklifBolumu) {
+        String sartlar = i.sartlar().isEmpty() ? ""
+                : "<h2>Teknik şartlar</h2><p class=\"metin\">" + kacis(i.sartlar()) + "</p>";
         return cerceve(i.baslik(), menu, """
                 <main class="ic dar"><p>%s</p><h1 id="baslik">%s</h1><p class="not">%s, %s</p><p class="metin">%s</p>
-                <dl><div><dt>Yayın tarihi</dt><dd>%s</dd></div><div><dt>Son tarih</dt><dd>%s</dd></div></dl>
-                <p><a href="/ihaleler">Tüm ihaleler</a></p></main>
-                """.formatted(durum(i), kacis(i.baslik()), kacis(i.kurum()), kacis(i.kategori()), kacis(i.aciklama()),
-                i.yayinTarihi().format(TARIH), i.sonTarih().format(TARIH)));
+                <dl><div><dt>İstenen ürün</dt><dd id="istek">%s</dd></div><div><dt>Miktar</dt><dd>%s</dd></div>
+                <div><dt>Yayın tarihi</dt><dd>%s</dd></div><div><dt>Son tarih</dt><dd>%s</dd></div></dl>
+                %s%s<p class="ara-bosluk"><a href="/ihaleler">Tüm ihaleler</a></p></main>
+                """.formatted(durum(i, bugun), kacis(i.baslik()), kacis(i.kurum()), kacis(i.kategori()),
+                kacis(i.aciklama()), kacis(i.istenenUrun()), miktar(i), i.yayinTarihi().format(TARIH),
+                i.sonTarih().format(TARIH), sartlar, teklifBolumu));
+    }
+
+    static String ziyaretciTeklifi(Ihale i, LocalDate bugun) {
+        return i.durum(bugun) == IhaleDurumu.KAPALI ? ""
+                : "<p class=\"bos\">Teklif vermek için firma hesabınızla <a href=\"/giris\">giriş yapın</a>.</p>";
+    }
+
+    static String firmaTeklifi(Ihale i, List<Urun> urunler, Optional<Teklif> teklif, LocalDate bugun,
+                               Map<String, String> f, String hata) {
+        IhaleDurumu durum = i.durum(bugun);
+        String ozet = teklif.map(t -> teklifOzeti(t, i)).orElse("");
+        String icerik;
+        if (durum == IhaleDurumu.YAKINDA) {
+            icerik = "<p class=\"bos\">Teklif verme " + i.yayinTarihi().format(TARIH) + " günü başlıyor.</p>";
+        } else if (durum == IhaleDurumu.KAPALI) {
+            icerik = teklif.isEmpty() ? "<p class=\"bos\">Bu ihale kapandı, teklif vermediniz.</p>" : ozet;
+        } else if (urunler.isEmpty()) {
+            icerik = "<p class=\"bos\" id=\"urun-yok\">Teklif vermek için " + kacis(i.kategori())
+                    + " alanında ürününüz olmalı. <a href=\"/urun-ekle\">Ürün ekleyin</a>.</p>";
+        } else {
+            icerik = ozet + teklifFormu(i, urunler, teklif, f);
+        }
+        return "<section id=\"teklif\"><h2>Teklifiniz</h2>" + hataKutusu(hata) + icerik + "</section>";
+    }
+
+    private static String teklifFormu(Ihale i, List<Urun> urunler, Optional<Teklif> teklif, Map<String, String> f) {
+        Map<String, String> d = !f.isEmpty() || teklif.isEmpty() ? f : Map.of(
+                "urunId", String.valueOf(teklif.get().urunId()), "birimFiyat", teklif.get().birimFiyat().toPlainString(),
+                "teslimGunu", String.valueOf(teklif.get().teslimGunu()), "aciklama", teklif.get().aciklama());
+        String secenekler = urunler.stream()
+                .map(u -> secenek(String.valueOf(u.id()), kacis(u.ad()), d.get("urunId"))).collect(Collectors.joining());
+        String adres = "/ihale/" + i.id();
+        return "<p class=\"not\">Teklifinizi diğer firmalar hiçbir zaman, kurum ise " + i.sonTarih().format(TARIH)
+                + " günü bitene kadar göremez. O güne kadar değiştirebilirsiniz.</p>"
+                + "<form class=\"form\" method=\"post\" action=\"" + adres + "/teklif\">"
+                + "<div><label for=\"urunId\">Teklif ettiğiniz ürün</label><select id=\"urunId\" name=\"urunId\" required>"
+                + secenekler + "</select></div><div class=\"iki\">"
+                + alan("birimFiyat", "Birim fiyat (TL / " + kacis(i.birim()) + ")", "number", d,
+                "required min=\"0.01\" max=\"10000000\" step=\"0.01\"")
+                + alan("teslimGunu", "Teslim süresi (gün)", "number", d, "required min=\"1\" max=\"365\"") + "</div>"
+                + metinAlani("aciklama", "Açıklama (isteğe bağlı)", d, "maxlength=\"1000\"")
+                + "<button id=\"teklif-gonder\">" + (teklif.isEmpty() ? "Teklif ver" : "Teklifi değiştir") + "</button></form>"
+                + (teklif.isEmpty() ? "" : "<form method=\"post\" action=\"" + adres
+                + "/teklif-cek\"><button class=\"ikincil\" id=\"teklif-cek\">Teklifi geri çek</button></form>");
+    }
+
+    private static String teklifOzeti(Teklif t, Ihale i) {
+        return "<dl id=\"teklif-ozeti\"><div><dt>Birim fiyat</dt><dd>" + para(t.birimFiyat()) + "</dd></div><div><dt>Toplam</dt><dd>"
+                + para(t.toplam(i.miktar())) + "</dd></div><div><dt>Teslim</dt><dd>" + t.teslimGunu()
+                + " gün</dd></div><div><dt>Sonuç</dt><dd id=\"teklif-sonucu\">" + t.sonuc().etiket + "</dd></div></dl>";
+    }
+
+    static String kurumTeklifleri(Ihale i, int sayi, List<Teklif> teklifler, LocalDate bugun, String hata) {
+        String icerik;
+        if (i.durum(bugun) != IhaleDurumu.KAPALI) {
+            icerik = "<p class=\"bos\" id=\"teklif-sayisi\">" + sayi + " teklif verildi. Teklifler "
+                    + i.sonTarih().format(TARIH) + " günü bittikten sonra görünür.</p>";
+        } else if (teklifler.isEmpty()) {
+            icerik = "<p class=\"bos\">Bu ihaleye teklif verilmedi.</p>";
+        } else {
+            boolean secildi = teklifler.stream().anyMatch(t -> t.sonuc() == TeklifSonucu.KAZANDI);
+            icerik = (secildi ? "" : "<p class=\"not\">Kazananı bir kez seçebilirsiniz, seçim değiştirilemez.</p>")
+                    + "<div class=\"kaydir\"><table id=\"teklifler\"><thead><tr><th>Firma</th><th>Ürün</th><th>Birim fiyat</th>"
+                    + "<th>Toplam</th><th>Teslim</th><th>Sonuç</th></tr></thead><tbody>"
+                    + teklifler.stream().map(t -> "<tr><td><a href=\"/teklif/" + t.id() + "\">" + kacis(t.firma())
+                    + "</a></td><td>" + kacis(t.urun()) + "</td><td>" + para(t.birimFiyat()) + "</td><td>"
+                    + para(t.toplam(i.miktar())) + "</td><td>" + t.teslimGunu() + " gün</td><td>"
+                    + (secildi ? t.sonuc().etiket : "<form method=\"post\" action=\"/ihale/" + i.id()
+                    + "/kazanan\"><button class=\"kucuk\" name=\"teklif\" value=\"" + t.id() + "\">Kazanan seç</button></form>")
+                    + "</td></tr>").collect(Collectors.joining()) + "</tbody></table></div>";
+        }
+        return "<section id=\"teklif\"><h2>Gelen teklifler</h2>" + hataKutusu(hata) + icerik + "</section>";
+    }
+
+    static String teklif(String menu, Teklif t, Ihale i) {
+        return cerceve("Teklif", menu, "<main class=\"ic dar\"><h1>" + kacis(i.baslik()) + "</h1><p class=\"not\">"
+                + kacis(t.firma()) + ", " + kacis(t.urun()) + "</p>" + teklifOzeti(t, i) + "<p class=\"metin\">"
+                + kacis(t.aciklama()) + "</p><p><a href=\"/ihale/" + i.id() + "\">İhaleye dön</a></p></main>");
+    }
+
+    static String tekliflerim(String menu, List<Teklif> liste, Map<Long, Ihale> ihaleler, LocalDate bugun) {
+        String icerik = liste.isEmpty() ? "<p class=\"bos\">Henüz teklif vermediniz. <a href=\"/ihaleler?durum=ACIK\">Açık "
+                + "ihalelere bakın</a>.</p>" : liste.stream().map(t -> {
+                    Ihale i = ihaleler.get(t.ihaleId());
+                    return "<li><div><h3><a href=\"/ihale/" + i.id() + "\">" + kacis(i.baslik()) + "</a></h3><p class=\"not\">"
+                            + kacis(t.urun()) + ", " + para(t.birimFiyat()) + " / " + kacis(i.birim()) + ", toplam "
+                            + para(t.toplam(i.miktar())) + "</p><p class=\"not\"><a href=\"/teklif/" + t.id()
+                            + "\">Teklif ayrıntısı</a></p></div><div class=\"sag\">" + durum(i, bugun)
+                            + "<p class=\"not\">" + t.sonuc().etiket + "</p></div></li>";
+                }).collect(Collectors.joining("", "<ul class=\"satir\" id=\"teklif-listesi\">", "</ul>"));
+        return cerceve("Tekliflerim", menu, "<main class=\"ic\"><h1>Tekliflerim</h1>" + icerik + "</main>");
     }
 
     static String firmalar(String menu, List<Kullanici> liste) {
@@ -108,8 +207,10 @@ public final class Sayfa {
     static String ihaleFormu(String menu, Map<String, String> f, String hata) {
         return form("İhale ekle", menu, "/ihale-ekle", hata,
                 alan("baslik", "Başlık", "text", f, "required minlength=\"3\" maxlength=\"150\"")
-                + kategoriAlani(f)
+                + "<div class=\"iki\">" + kategoriAlani(f) + urunTuruAlani(f) + "</div>"
+                + alan("miktar", "Miktar", "number", f, "required min=\"1\" max=\"1000000\"")
                 + metinAlani("aciklama", "Açıklama", f, "required minlength=\"10\" maxlength=\"2000\"")
+                + metinAlani("sartlar", "Teknik şartlar (isteğe bağlı)", f, "maxlength=\"1000\"")
                 + "<div class=\"iki\">" + alan("yayinTarihi", "Yayın tarihi", "date", f, "required")
                 + alan("sonTarih", "Son tarih", "date", f, "required") + "</div>", "İhaleyi yayınla");
     }
@@ -124,7 +225,7 @@ public final class Sayfa {
         return form("Üye ol", menu, "/kayit", hata,
                 "<label for=\"rol\">Hesap türü</label><select id=\"rol\" name=\"rol\" required><option value=\"\">Seçin</option>"
                 + secenek("KURUM", "Kurum: ihale duyuracağım", f.get("rol"))
-                + secenek("FIRMA", "Firma: ürün tanıtacağım", f.get("rol")) + "</select>"
+                + secenek("FIRMA", "Firma: ürün tanıtıp teklif vereceğim", f.get("rol")) + "</select>"
                 + alan("ad", "Kurum veya firma adı", "text", f, "required minlength=\"2\" maxlength=\"120\"")
                 + alan("eposta", "E-posta", "email", f, "required maxlength=\"160\"")
                 + alan("sifre", "Şifre (en az 8 karakter)", "password", Map.of(), "required minlength=\"8\" maxlength=\"100\"")
@@ -140,9 +241,12 @@ public final class Sayfa {
 
     private static String form(String baslik, String menu, String adres, String hata, String alanlar, String dugme) {
         return cerceve(baslik, menu, "<main class=\"ic dar\"><h1>" + baslik + "</h1>"
-                + (hata.isEmpty() ? "" : "<p class=\"hata\" id=\"hata\" role=\"alert\">" + kacis(hata) + "</p>")
-                + "<form class=\"form\" method=\"post\" action=\"" + adres + "\">" + alanlar
+                + hataKutusu(hata) + "<form class=\"form\" method=\"post\" action=\"" + adres + "\">" + alanlar
                 + "<button id=\"gonder\">" + dugme + "</button></form></main>");
+    }
+
+    private static String hataKutusu(String hata) {
+        return hata.isEmpty() ? "" : "<p class=\"hata\" id=\"hata\" role=\"alert\">" + kacis(hata) + "</p>";
     }
 
     private static String alan(String ad, String etiket, String tur, Map<String, String> f, String ek) {
@@ -160,6 +264,22 @@ public final class Sayfa {
                 + "<option value=\"\">Seçin</option>" + kategoriler(f.get("kategori")) + "</select></div>";
     }
 
+    private static String urunTuruAlani(Map<String, String> f) {
+        return "<div><label for=\"istenenUrun\">İstenen ürün</label><select id=\"istenenUrun\" name=\"istenenUrun\" required>"
+                + "<option value=\"\">Seçin</option>" + Ihale.KATEGORILER.stream().map(k -> "<optgroup label=\"" + k + "\">"
+                + UrunTuru.LISTE.stream().filter(u -> u.kategori().equals(k))
+                .map(u -> secenek(u.ad(), u.ad() + " (" + u.birim() + ")", f.get("istenenUrun")))
+                .collect(Collectors.joining()) + "</optgroup>").collect(Collectors.joining()) + "</select></div>";
+    }
+
+    private static String miktar(Ihale i) {
+        return String.format(TURKCE, "%,d %s", i.miktar(), i.birim());
+    }
+
+    private static String para(BigDecimal tutar) {
+        return String.format(TURKCE, "%,.2f TL", tutar);
+    }
+
     private static String kategoriler(String secili) {
         return Ihale.KATEGORILER.stream().map(k -> secenek(k, k, secili)).collect(Collectors.joining());
     }
@@ -168,23 +288,22 @@ public final class Sayfa {
         return "<option value=\"" + deger + "\"" + (deger.equals(secili) ? " selected" : "") + ">" + etiket + "</option>";
     }
 
-    private static String durum(Ihale i) {
-        IhaleDurumu d = i.durum(LocalDate.now());
+    private static String durum(Ihale i, LocalDate bugun) {
+        IhaleDurumu d = i.durum(bugun);
         return "<span class=\"durum " + d.name().toLowerCase(Locale.ROOT) + "\">" + d.etiket + "</span>";
     }
 
-    private static String ihaleListesi(List<Ihale> liste) {
+    private static String ihaleListesi(List<Ihale> liste, LocalDate bugun) {
         if (liste.isEmpty()) {
             return "<p class=\"bos\">Eşleşen ihale yok. Aramayı kısaltmayı veya filtreleri kaldırmayı deneyin.</p>";
         }
         return liste.stream().map(i -> "<li><div><h3><a href=\"/ihale/" + i.id() + "\">" + kacis(i.baslik())
-                + "</a></h3><p class=\"not\">" + kacis(i.kurum()) + ", " + kacis(i.kategori()) + "</p></div><div class=\"sag\">"
-                + durum(i) + "<p class=\"not\">" + kalan(i) + "</p></div></li>")
+                + "</a></h3><p class=\"not\">" + kacis(i.kurum()) + ", " + kacis(i.istenenUrun()) + ", " + miktar(i)
+                + "</p></div><div class=\"sag\">" + durum(i, bugun) + "<p class=\"not\">" + kalan(i, bugun) + "</p></div></li>")
                 .collect(Collectors.joining("", "<ul class=\"satir\">", "</ul>"));
     }
 
-    private static String kalan(Ihale i) {
-        LocalDate bugun = LocalDate.now();
+    private static String kalan(Ihale i, LocalDate bugun) {
         return switch (i.durum(bugun)) {
             case YAKINDA -> i.yayinTarihi().format(TARIH) + " günü açılıyor";
             case KAPALI -> i.sonTarih().format(TARIH) + " günü kapandı";

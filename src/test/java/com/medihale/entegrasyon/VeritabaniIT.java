@@ -13,6 +13,7 @@ import com.medihale.KuralHatasi;
 import com.medihale.Rol;
 import com.medihale.Urun;
 import com.medihale.UrunDeposu;
+import com.medihale.UrunTuru;
 import com.medihale.Veritabani;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -49,7 +50,9 @@ class VeritabaniIT {
     }
 
     private Ihale ihale(String baslik, String kategori) {
-        return new Ihale(0, kurum, "", baslik, kategori, "Test açıklaması yeterince uzun.", BUGUN, BUGUN.plusDays(5));
+        String urun = UrunTuru.LISTE.stream().filter(u -> u.kategori().equals(kategori)).findFirst().orElseThrow().ad();
+        return new Ihale(0, kurum, "", baslik, kategori, urun, 25, "Steril olmalı.", "Test açıklaması yeterince uzun.",
+                BUGUN, BUGUN.plusDays(5));
     }
 
     @Test
@@ -59,6 +62,9 @@ class VeritabaniIT {
 
         assertEquals("İğne Ucu Alımı", okunan.baslik());
         assertEquals("Test Hastanesi", okunan.kurum());
+        assertEquals("Cerrahi maske", okunan.istenenUrun());
+        assertEquals(25, okunan.miktar());
+        assertEquals("Steril olmalı.", okunan.sartlar());
         assertEquals(BUGUN.plusDays(5), okunan.sonTarih());
     }
 

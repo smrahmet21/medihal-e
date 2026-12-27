@@ -17,6 +17,11 @@ public class BildirimServisi {
                 ihale.id(), ihale.kategori() + " alanında yeni ihale: " + ihale.baslik(), ihale.kategori());
     }
 
+    public void ihaleSonucu(long firmaId, Ihale ihale, boolean kazandi) {
+        vt.guncelle("INSERT INTO bildirim (kullanici_id, ihale_id, metin) VALUES (?, ?, ?)", firmaId, ihale.id(),
+                ihale.baslik() + (kazandi ? ": teklifiniz kazandı." : ": bu ihaleyi kazanamadınız."));
+    }
+
     public List<Bildirim> listele(long kullaniciId) {
         return vt.sorgula("SELECT * FROM bildirim WHERE kullanici_id = ? ORDER BY id DESC",
                 r -> new Bildirim(r.getLong("id"), r.getLong("ihale_id"), r.getString("metin"),
