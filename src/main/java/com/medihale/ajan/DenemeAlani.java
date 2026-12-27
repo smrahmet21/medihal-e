@@ -13,6 +13,9 @@ interface DenemeAlani<S, D> {
 
     String gorev();
 
+    /** Tek bir senaryonun JSON şeması. "gereksinim" alanını döngü ekler. */
+    String senaryoSemasi();
+
     Gereksinimler gereksinimler();
 
     /** Modele, henüz denenmemiş kurallar için ne istendiğini anlatır. */

@@ -3,6 +3,8 @@ package com.medihale.ajan;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -63,13 +65,33 @@ final class KesifDongusu<S, D> {
         return new Kesif<>(List.copyOf(denemeler.values()), turlar, eksik);
     }
 
+    /** Modeli, istenen her kural için tam bir senaryo yazmak zorunda bırakır. */
+    private ObjectNode sema(Set<String> istenen) throws JsonProcessingException {
+        ObjectNode sema = json.createObjectNode().put("type", "object");
+        sema.putArray("required").add("senaryolar");
+        ObjectNode senaryolar = sema.putObject("properties").putObject("senaryolar").put("type", "object");
+        ObjectNode kurallar = senaryolar.putObject("properties");
+        ArrayNode zorunlu = senaryolar.putArray("required");
+        for (String kural : istenen) {
+            ObjectNode senaryo = (ObjectNode) json.readTree(alan.senaryoSemasi());
+            ObjectNode alanlar = json.createObjectNode();
+            alanlar.putObject("gereksinim").put("type", "string").putArray("enum").add(kural);
+            alanlar.setAll((ObjectNode) senaryo.get("properties"));
+            senaryo.set("properties", alanlar);
+            ((ArrayNode) senaryo.get("required")).add("gereksinim");
+            kurallar.set(kural, senaryo);
+            zorunlu.add(kural);
+        }
+        return sema;
+    }
+
     private List<S> uret(Set<String> istenen, Collection<D> oncekiler) throws InterruptedException {
         String girdi = "Gereksinimler:\n" + alan.gereksinimler().metin() + "\n" + ekBilgi + "\n"
                 + alan.geriBildirim(oncekiler, istenen) + "\n" + alan.istek(istenen);
         for (int i = 1; i <= MODEL_DENEMESI; i++) {
             try {
                 List<S> senaryolar = new ArrayList<>();
-                for (JsonNode n : json.readTree(model.sor(alan.gorev(), girdi, true)).path("senaryolar")) {
+                for (JsonNode n : json.readTree(model.sor(alan.gorev(), girdi, sema(istenen))).path("senaryolar")) {
                     S senaryo = alan.ayikla(n);
                     if (senaryo != null && senaryolar.size() < TURDAKI_EN_COK_SENARYO) {
                         senaryolar.add(senaryo);

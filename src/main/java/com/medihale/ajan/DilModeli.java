@@ -29,15 +29,17 @@ public class DilModeli {
         return model;
     }
 
-    public String sor(String gorev, String girdi, boolean jsonIste) throws IOException, InterruptedException {
+    /** Şema verilirse yanıt o şemaya uyan JSON olur, null ise düz metindir. */
+    public String sor(String gorev, String girdi, JsonNode sema) throws IOException, InterruptedException {
         ObjectNode istek = json.createObjectNode().put("model", model).put("temperature", 0.4);
         istek.putArray("messages")
                 .add(json.createObjectNode().put("role", "system").put("content", gorev))
                 .add(json.createObjectNode().put("role", "user").put("content", girdi));
         // Ekran kartsız CI makinesinde uzayan bir yanıt, istek süresini aşıp baştan denenmesin.
-        istek.put("max_tokens", jsonIste ? 2500 : 500);
-        if (jsonIste) {
-            istek.putObject("response_format").put("type", "json_object");
+        istek.put("max_tokens", sema == null ? 500 : 2500);
+        if (sema != null) {
+            istek.putObject("response_format").put("type", "json_schema")
+                    .putObject("json_schema").put("name", "senaryolar").set("schema", sema);
         }
         HttpResponse<String> yanit = istemci.send(HttpRequest.newBuilder(URI.create(adres + "/chat/completions"))
                 .timeout(Duration.ofMinutes(10))

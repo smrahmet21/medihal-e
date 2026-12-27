@@ -38,7 +38,7 @@ final class TeklifHakemi {
             case "teklif_geri_cek" -> geriCek(a);
             case "teklif_oku" -> oku(a);
             case "kazanan_sec" -> kazananSec(a);
-            case "ihale_oku" -> GORUNUR;
+            case "ihale_oku" -> ihaleOku(a);
             case "gun_ilerlet" -> {
                 gun += a.gun();
                 yield "";
@@ -115,6 +115,14 @@ final class TeklifHakemi {
         }
         denenen.add(FIRMALAR.contains(a.kim()) ? "G14" : "G15");
         return YOK;
+    }
+
+    /** İhale sayfası herkese açıktır ama başkasının teklifi orada da görünmemelidir. */
+    private String ihaleOku(Adim a) {
+        if (!a.kim().equals("ziyaretci") && teklifler.keySet().stream().anyMatch(kimin -> !gorebilir(a.kim(), kimin))) {
+            denenen.add(FIRMALAR.contains(a.kim()) ? "G14" : "G15");
+        }
+        return GORUNUR;
     }
 
     private String kazananSec(Adim a) {
