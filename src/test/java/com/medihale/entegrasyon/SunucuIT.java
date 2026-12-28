@@ -202,6 +202,24 @@ class SunucuIT {
         assertTrue(yanit.body().contains("Son tarih, yayın tarihinden önce olamaz."));
     }
 
+    /** Bu açığı AI Agent buldu: ajan-denemesi dalında yıl kontrolü silindiğinde başka hiçbir test kalmamıştı. */
+    @Test
+    void tarihinYili2000Ile2100ArasindaOlmali() throws Exception {
+        SiteIstemcisi kurum = uye("KURUM", "kurum@test.test");
+        Map<String, String> form = ihaleFormu();
+
+        form.putAll(Map.of("yayinTarihi", "1999-12-31", "sonTarih", "2027-01-01"));
+        HttpResponse<String> erken = kurum.gonder("/ihale-ekle", form);
+        assertEquals(400, erken.statusCode());
+        assertTrue(erken.body().contains("Tarih 2000 ile 2100 yılları arasında olmalı."));
+
+        form.putAll(Map.of("yayinTarihi", "2027-01-01", "sonTarih", "2101-01-01"));
+        assertEquals(400, kurum.gonder("/ihale-ekle", form).statusCode());
+
+        form.putAll(Map.of("yayinTarihi", "2000-01-01", "sonTarih", "2100-12-31"));
+        assertEquals(303, kurum.gonder("/ihale-ekle", form).statusCode());
+    }
+
     @Test
     void basliktakiHtmlCalistirilmaz() throws Exception {
         Map<String, String> form = ihaleFormu();
