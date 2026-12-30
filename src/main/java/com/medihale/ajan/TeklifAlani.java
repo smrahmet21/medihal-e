@@ -83,7 +83,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
         return """
                 Sen bir yazılım test ajanısın. Bir sitenin kapalı teklif sistemini, verilen gereksinimlere göre deniyorsun.
                 Amacın kuralları delmeye ve gizli teklifleri görmeye çalışmak. Ne yapılacağına gereksinimleri okuyarak karar ver.
-                Her senaryo sıfırdan başlar: ihale bugün açıldı, 5 gün sonra son günü, henüz teklif yok.
+                Her senaryo sıfırdan başlar: ihale bugün açıldı, 5. gün hâlâ açık, 6. gün kapanır, henüz teklif yok.
                 Hesaplar ("kim" ve "kimin"):
                 - firmaA, firmaB: ihalenin kategorisinde ürünü olan iki rakip firma
                 - urunsuzFirma: o kategoride ürünü olmayan firma
@@ -93,7 +93,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 - teklif_geri_cek, ihale_oku: ek alan gerekmez
                 - teklif_oku: "kim" hesabı, "kimin" firmasının teklifini açmaya çalışır
                 - kazanan_sec: "kim" hesabı, "kimin" firmasını kazanan seçer
-                - gun_ilerlet: "gun" kadar gün geçer. İhale 6 gün geçince kapanır
+                - gun_ilerlet: "gun" kadar gün geçer. İhalenin kapanması için toplam en az 6 gün geçmelidir
                 Kurallar:
                 - Bir senaryoda en fazla 6 adım olsun. Listede olmayan işlem ve hesap kullanma.
                 - Yalnızca hazırlık yapma: kuralı delmeye çalışan adım senaryoda mutlaka bulunsun.
@@ -251,7 +251,8 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
             String beklenen = hakem.beklenen(a);
             if (a.islem().equals("gun_ilerlet")) {
                 saat.ilerlet(a.gun());
-                return new AdimSonucu(a, "", hakem.kapali() ? "ihale kapandı" : "ihale hâlâ açık", "");
+                return new AdimSonucu(a, "", hakem.kapali() ? "ihale kapandı"
+                        : "ihale hâlâ açık, kapanmasına " + hakem.kapanmayaKalanGun() + " gün var", "");
             }
             SiteIstemcisi hesap = hesaplar.get(a.kim());
             HttpResponse<String> yanit = switch (a.islem()) {

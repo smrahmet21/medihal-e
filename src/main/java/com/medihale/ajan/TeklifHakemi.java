@@ -55,6 +55,10 @@ final class TeklifHakemi {
         return gun > IHALE_SURESI;
     }
 
+    int kapanmayaKalanGun() {
+        return Math.max(0, IHALE_SURESI + 1 - gun);
+    }
+
     Set<String> teklifVerenler() {
         return teklifler.keySet();
     }

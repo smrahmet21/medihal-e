@@ -58,8 +58,9 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
                 Kurallar:
                 - Her senaryoda örnek ihalenin yalnızca değiştirdiğin alanlarını yaz. Yazmadığın alanlar örnekteki gibi kalır.
                 - Bir kuralı bozman istenirse yalnızca o kuralı boz.
-                - Kural bir sınır koyuyorsa sınırı açıkça aşan bir değer seç. Karakter saymakta yanılabilirsin, uzunluk
-                  sınırını bozacaksan sınırın çok uzağında kal.
+                - Kural bir sınır koyuyorsa sınırı açıkça aşan bir değer seç.
+                - Uzun metin yazamazsın. Uzunluk kuralını üst sınırdan değil, alt sınırın altında kalan çok kısa bir metinle boz.
+                - Zorunlu alan kuralını alanı "" yazarak, biçim kuralını değeri başka biçimde yazarak bozabilirsin.
                 - Bozduğun alanı mutlaka yaz. Hiç alan yazmazsan örnek ihale olduğu gibi gönderilir.
                 - Alanlara gerçekçi değerler yaz, yer tutucu kullanma.
                 - "gereksinim" denediğin kuralın numarası, "neden" bu değeri niçin seçtiğindir, en fazla 10 kelime.
@@ -156,7 +157,8 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
     public String geriBildirim(Collection<Deneme> denemeler, Set<String> eksik) {
         return denemeler.stream().filter(d -> eksik.contains(d.senaryo().gereksinim()))
                 .map(d -> "- " + d.senaryo().gereksinim() + " denenmiş sayılmadı. Değiştirilen alanlar: "
-                        + degisenler(d.senaryo()) + ". Neden: " + nedenSayilmadi(d) + "\n").collect(Collectors.joining());
+                        + degisenler(d.senaryo()) + ". Neden: " + nedenSayilmadi(d) + " Kuralın kendisi: "
+                        + gereksinimler.kurallar().get(d.senaryo().gereksinim()) + "\n").collect(Collectors.joining());
     }
 
     private static Map<String, String> degisenler(Senaryo s) {
