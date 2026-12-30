@@ -62,7 +62,7 @@ Yıl kuralını başka hiçbir test denemediği için hatayı yalnızca ajan yak
 - [x] `ajan-denemesi` adında bir dal aç.
 - [x] `Sunucu.java` içindeki 2000-2100 yıl kontrolünü sil.
 - [x] Push yap. Beklenen sonuç: ilk üç aşama geçer, AI Agent aşaması kalır, deploy başlamaz.
-- [ ] Pipeline ekranının ve ajan raporunun görüntüsünü al. Rapor için GitHub'a giriş yapmak gerekiyor.
+- [x] Pipeline ekranının görüntüsünü ve örnek bir ajan raporunu al. İkisi de `belgeler` klasöründe. Pipeline'ın kendi raporunu görmek için GitHub'a giriş yapmak gerekiyor.
 - [x] Ajan hatayı yakalayamazsa rapordaki kapsam tablosuna bak, Adım 3'teki istemi düzelt ve yeniden dene.
 - [x] Bu dalı `main` ile birleştirme.
 - [x] Ana dalda yıl kuralı için [[Integration Test]] notundaki kalıcı testi yaz. Böylece ajanın bulduğu açık normal teste dönüşür.

@@ -99,7 +99,7 @@ jobs:
           R=target/ajan-raporu.md
           [ -f "$R" ] || exit 0
           cat "$R" >> "$GITHUB_STEP_SUMMARY"
-          sed -n '/^## Bulunan hatalar/,/^## /s/^- /::error title=AI Agent hata buldu::/p' "$R"
+          sed -n '/^## Bulunan hatalar/,/^## /s/^- /::error title=AI Agent hata buldu::/p' "$R" | sed 's/\*\*//g'
           sed -n 's/^\*\*Ajan yeterli kuralı deneyemedi\.\*\* /::error title=AI Agent yeterli kuralı deneyemedi::/p' "$R"
           sed -n 's/^\*\*Uyarı:\*\* /::warning title=AI Agent::/p' "$R"
           sed -nE 's/^- (G[0-9]+) denenmiş sayılmadı/::warning title=AI Agent - denenemeyen kural::&/p' "$R" | sed 's/::- /::/'

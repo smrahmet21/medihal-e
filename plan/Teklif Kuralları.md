@@ -19,7 +19,7 @@ flowchart TD
 
 ## Kurallar
 
-G1-G7 `gereksinimler.md` dosyasında zaten var. G8, [[Faz 6 - AI Agent]] içinde G4'ten ayrılacak.
+G1-G9 `gereksinimler.md`, G10-G16 `teklif-gereksinimleri.md` dosyasında.
 
 - **G9:** İstenen ürün, seçilen kategorinin ürün listesinden olmalıdır. Miktar 1 ile 1.000.000 arasında tam sayı olmalıdır.
 - **G10:** Yalnızca o kategoride ürünü olan firma teklif verebilir.
@@ -43,7 +43,7 @@ G1-G7 `gereksinimler.md` dosyasında zaten var. G8, [[Faz 6 - AI Agent]] içinde
 
 ## Alınan kararlar
 
-28 Aralık 2026'da kesinleşti. Faz 3 bunlara göre yapılacak.
+28 Aralık 2026'da kesinleşti. Faz 3 bunlara göre yapıldı.
 
 - İhale ilanını herkes görür, gizli olan yalnızca tekliflerdir.
 - Kurum da son tarihten önce tutarları göremez. Böylece kurum bir firmaya rakibinin fiyatını söyleyemez.
