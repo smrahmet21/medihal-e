@@ -10,15 +10,18 @@ jobs:
     name: 1 - Build ve Unit Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
       - run: mvn -B test
+      - name: Sonucu ozete yaz
+        if: always()
+        run: perl .github/test-ozeti.pl "Unit Test"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: unit-test-raporu
           path: target/surefire-reports
@@ -28,15 +31,18 @@ jobs:
     needs: unit-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
       - run: mvn -B test -Dtest='*IT'
+      - name: Sonucu ozete yaz
+        if: always()
+        run: perl .github/test-ozeti.pl "Integration Test"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: integration-test-raporu
           path: target/surefire-reports
@@ -46,18 +52,23 @@ jobs:
     needs: integration-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
       - run: mvn -B test -Dtest='*E2E'
+      - name: Sonucu ozete yaz
+        if: always()
+        run: perl .github/test-ozeti.pl "E2E Test"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: e2e-test-raporu
-          path: target/surefire-reports
+          path: |
+            target/surefire-reports
+            target/ekran-goruntuleri
 
   ai-agent-test:
     name: 4 - AI Agent Test
@@ -68,8 +79,8 @@ jobs:
       LLM_URL: http://localhost:11434/v1
       LLM_MODEL: qwen2.5:7b
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -94,7 +105,7 @@ jobs:
           sed -nE 's/^- (G[0-9]+) denenmiş sayılmadı/::warning title=AI Agent - denenemeyen kural::&/p' "$R" | sed 's/::- /::/'
           sed -nE 's/^\| (İhale formu|Teklif gizliliği) \| ([0-9]+) \| ([0-9]+) \| ([^|]*) \| ([0-9]+) \|$/::notice title=AI Agent - \1::\2 senaryo, \3 tur, denenen kural \4, hatalı senaryo \5/p' "$R"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ajan-raporu
           path: target/ajan-raporu.md
@@ -111,7 +122,7 @@ jobs:
       RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Docker imajini olustur
         run: |
           echo "IMAJ=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"

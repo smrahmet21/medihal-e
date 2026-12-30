@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
@@ -26,6 +27,9 @@ class KullaniciAkisiE2E {
     private WebDriver tarayici;
     private WebDriverWait bekle;
     private String adres;
+
+    @RegisterExtension
+    final EkranGoruntusu kalincaGoruntuAl = new EkranGoruntusu(() -> tarayici);
 
     @BeforeEach
     void ac() throws Exception {
