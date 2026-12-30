@@ -139,6 +139,10 @@ public class Sunucu implements AutoCloseable {
             teklifAyrintisi(x, UUID.fromString(yol.substring(8)));
             return;
         }
+        if (yontem.equals("GET") && yol.matches("/gorsel/[a-z-]{1,40}\\.jpg")) {
+            gorsel(x, yol);
+            return;
+        }
         if (yontem.equals("GET") && yol.matches("/(ihale|firma)/\\d{1,18}")) {
             long id = Long.parseLong(yol.substring(yol.lastIndexOf('/') + 1));
             if (yol.startsWith("/ihale/")) {
@@ -348,6 +352,17 @@ public class Sunucu implements AutoCloseable {
     private void stil(HttpExchange x) throws IOException {
         try (InputStream css = Sunucu.class.getResourceAsStream("/stil.css")) {
             yaz(x, 200, "text/css; charset=utf-8", css.readAllBytes());
+        }
+    }
+
+    private void gorsel(HttpExchange x, String yol) throws IOException {
+        try (InputStream foto = Sunucu.class.getResourceAsStream(yol)) {
+            if (foto == null) {
+                bulunamadi(x);
+                return;
+            }
+            x.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
+            yaz(x, 200, "image/jpeg", foto.readAllBytes());
         }
     }
 

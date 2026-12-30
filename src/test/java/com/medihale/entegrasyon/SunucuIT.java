@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medihale.Sunucu;
+import com.medihale.UrunTuru;
 import com.medihale.Veritabani;
 import com.medihale.ajan.SiteIstemcisi;
 import java.net.URI;
@@ -18,6 +19,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,6 +68,54 @@ class SunucuIT {
 
         assertEquals(200, yanit.statusCode());
         assertTrue(yanit.body().contains("calisiyor"));
+    }
+
+    @Test
+    void herUrunTurununFotografiVardir() throws Exception {
+        SiteIstemcisi kurum = uye("KURUM", "kurum@test.test");
+        for (UrunTuru tur : UrunTuru.LISTE) {
+            Map<String, String> f = ihaleFormu();
+            f.put("kategori", tur.kategori());
+            f.put("istenenUrun", tur.ad());
+            String ihale = kurum.gonder("/ihale-ekle", f).headers().firstValue("Location").orElseThrow();
+            Matcher foto = Pattern.compile("src=\"(/gorsel/[^\"]+)\"").matcher(kurum.getir(ihale).body());
+
+            assertTrue(foto.find(), tur.ad());
+            HttpResponse<String> yanit = kurum.getir(foto.group(1));
+            assertEquals(200, yanit.statusCode(), tur.ad() + ": " + foto.group(1));
+            assertEquals("image/jpeg", yanit.headers().firstValue("Content-Type").orElse(""));
+        }
+    }
+
+    @Test
+    void urunFotografiAdinaYoksaKategorisineGoreSecilir() throws Exception {
+        SiteIstemcisi firma = uye("FIRMA", "firma@test.test");
+        firma.gonder("/urun-ekle", Map.of("ad", "Akülü TEKERLEKLİ SANDALYE", "kategori", "Hastane Mobilyası", "aciklama", "Katlanır"));
+        String sayfam = firma.gonder("/urun-ekle", Map.of("ad", "Etajer", "kategori", "Hastane Mobilyası",
+                "aciklama", "Çekmeceli")).headers().firstValue("Location").orElseThrow();
+        String sayfa = firma.getir(sayfam).body();
+
+        assertTrue(sayfa.contains("/gorsel/tekerlekli-sandalye.jpg"));
+        assertTrue(sayfa.contains("/gorsel/hasta-yatagi.jpg"));
+    }
+
+    @Test
+    void stildekiArkaPlanFotograflariAcilir() throws Exception {
+        SiteIstemcisi ziyaretci = new SiteIstemcisi(adres);
+        Matcher foto = Pattern.compile("url\\(([^)]+)\\)").matcher(ziyaretci.getir("/stil.css").body());
+
+        assertTrue(foto.find());
+        do {
+            assertEquals(200, ziyaretci.getir(foto.group(1)).statusCode(), foto.group(1));
+        } while (foto.find());
+    }
+
+    @Test
+    void olmayanFotografBulunamadiDoner() throws Exception {
+        SiteIstemcisi ziyaretci = new SiteIstemcisi(adres);
+
+        assertEquals(404, ziyaretci.getir("/gorsel/olmayan.jpg").statusCode());
+        assertEquals(404, ziyaretci.getir("/gorsel/../stil.css").statusCode());
     }
 
     @Test

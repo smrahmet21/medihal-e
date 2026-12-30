@@ -17,6 +17,8 @@ Hastanelerin ihale açtığı, medikal firmaların kapalı teklif verdiği Java 
 | Teklif, ihale kapanınca | Görür | Göremez | Görür | Göremez |
 | Sonuç | Kendi sonucunu görür | Teklif verdiyse kendi sonucunu görür | Görür | Göremez |
 
+![Ana sayfa](belgeler/ana-sayfa.png)
+
 Firma teklif verirken önerilen aralığı görür:
 
 ![Firmanın gördüğü teklif aralığı önerisi](belgeler/teklif-araligi.png)
@@ -34,7 +36,7 @@ Her push'ta `.github/workflows/ci.yml` çalışır. Bir aşama kalırsa sonrakil
 | Aşama | Araç | Test | Ne doğrulanır? |
 |---|---|---|---|
 | Unit Test | JUnit 5 | 68 | İhale, ürün ve teklif kuralları, teklif aralığı hesabı, şifre özeti; 29'u ajanın kendi testi |
-| Integration Test | JUnit 5, H2, HttpClient | 42 | Veritabanı, API, oturum, yetki ve teklif gizliliği |
+| Integration Test | JUnit 5, H2, HttpClient | 46 | Veritabanı, API, oturum, yetki, teklif gizliliği ve ürün fotoğrafları |
 | E2E Test | Selenium, Chrome | 8 | Üyelik, ihale açma, bildirim, iki firmanın kapalı teklifi, kazanan seçimi |
 | AI Agent Test | Ollama, qwen2.5:7b | Değişir | Modelin gereksinimlerden ürettiği senaryolar |
 | Deploy | Docker, GitHub Packages, Render | | İmajın çalıştığı ve doğru sürümün yayında olduğu |
@@ -46,6 +48,18 @@ Her aşamanın sonucu GitHub Actions sayfasında dosya indirmeden görünür. Ka
 Birim testi kalınca pipeline orada durur ([27 Aralık denemesi](https://github.com/smrahmet21/medihal-e/actions/runs/52158430871)):
 
 ![Birim testinde duran pipeline](belgeler/pipeline-birim-kaldi.png)
+
+### Kod kapsamı
+
+Testlerin kodun ne kadarını çalıştırdığını JaCoCo ölçer. Her aşama ölçümü bir sonrakine aktarır, E2E aşamasının sonunda üç test türünün toplam kapsamı çıkar. 30 Aralık 2026 ölçümü:
+
+| Çalışan testler | Satır | Dal |
+|---|---|---|
+| Birim | %78,7 | %69,5 |
+| Birim + entegrasyon | %85,9 | %78,4 |
+| Birim + entegrasyon + E2E | %90,7 | %80,8 |
+
+Sonuçlar her aşamanın özetinde görünür. Satır satır rapor `kod-kapsami-raporu` adıyla pipeline sayfasından indirilir. AI Agent aşamasında çalışan senaryolar bu ölçüme girmez.
 
 ## AI Agent
 
@@ -91,7 +105,7 @@ flowchart TD
         e2e/                             Selenium testleri (*E2E)
     gereksinimler.md                     ihale formu kuralları, G1-G9
     teklif-gereksinimleri.md             kapalı teklif kuralları, G10-G16
-    belgeler/                            ekran görüntüleri ve örnek ajan raporu
+    belgeler/                            ekran görüntüleri, örnek ajan raporu, fotoğraf kaynakları
 
 ## Bilgisayarda çalıştırma
 
@@ -101,6 +115,8 @@ Java 17 veya üstü ve Maven gerekir.
     mvn test                         birim testleri
     mvn test "-Dtest=*IT"            entegrasyon testleri
     mvn test "-Dtest=*E2E"           Selenium testleri (Chrome gerekir)
+
+Her test komutundan sonra kod kapsamı raporu `target/site/jacoco/index.html` dosyasında oluşur. Üst üste çalıştırılan testlerin kapsamı birikir, sıfırlamak için `mvn clean` kullanılır.
 
 Ajan için Ollama kurulu olmalıdır:
 

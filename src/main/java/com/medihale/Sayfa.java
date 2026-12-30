@@ -1,6 +1,8 @@
 package com.medihale;
 
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -60,8 +62,23 @@ public final class Sayfa {
                 <p>Kurumlar ihalelerini duyurur. Firmalar kendi alanındaki ihalelerden haberdar olur ve diğer firmaların göremediği kapalı teklifler verir.</p>
                 <form action="/ihaleler" class="ara"><input name="q" id="ara" aria-label="İhale ara" placeholder="Eldiven, tansiyon aleti, kurum adı">
                 <button id="ara-dugme">İhale ara</button></form></div></section>
-                <main class="ic"><h2>Açık ihaleler</h2>%s<h2>Firmalar</h2>%s</main>
-                """.formatted(ihaleListesi(acik, bugun), firmaListesi(firmalar)));
+                <main class="ic"><h2>Kategoriler</h2>%s<h2>Açık ihaleler</h2>%s<h2>Firmalar</h2>%s</main>
+                """.formatted(kategoriKutulari(), ihaleListesi(acik, bugun), firmaListesi(firmalar)));
+    }
+
+    private static String kategoriKutulari() {
+        return Ihale.KATEGORILER.stream().map(k -> "<li><a class=\"" + Gorsel.kisaAd(k) + "\" href=\"/ihaleler?kategori="
+                + URLEncoder.encode(k, StandardCharsets.UTF_8) + "\">" + foto(Gorsel.kategori(k)) + "<span>" + k + "</span></a></li>")
+                .collect(Collectors.joining("", "<ul class=\"kategoriler\">", "</ul>"));
+    }
+
+    /** Yanında aynı bilgi yazıyla da bulunduğu için alt metni boştur. */
+    private static String foto(String adres) {
+        return "<img src=\"" + adres + "\" alt=\"\" width=\"640\" height=\"480\">";
+    }
+
+    private static String kategoriEtiketi(String kategori) {
+        return "<span class=\"etiket " + Gorsel.kisaAd(kategori) + "\">" + kacis(kategori) + "</span>";
     }
 
     static String ihaleler(String menu, Map<String, String> s, List<Ihale> liste, LocalDate bugun) {
@@ -83,12 +100,12 @@ public final class Sayfa {
         String sartlar = i.sartlar().isEmpty() ? ""
                 : "<h2>Teknik şartlar</h2><p class=\"metin\">" + kacis(i.sartlar()) + "</p>";
         return cerceve(i.baslik(), menu, """
-                <main class="ic dar"><p>%s</p><h1 id="baslik">%s</h1><p class="not">%s, %s</p><p class="metin">%s</p>
-                <dl><div><dt>İstenen ürün</dt><dd id="istek">%s</dd></div><div><dt>Miktar</dt><dd>%s</dd></div>
+                <main class="ic dar"><div class="ust-foto">%s</div><p class="etiketler">%s%s</p><h1 id="baslik">%s</h1><p class="not">%s</p><p class="metin">%s</p>
+                <dl class="kutu"><div><dt>İstenen ürün</dt><dd id="istek">%s</dd></div><div><dt>Miktar</dt><dd>%s</dd></div>
                 <div><dt>Yayın tarihi</dt><dd>%s</dd></div><div><dt>Son tarih</dt><dd>%s</dd></div></dl>
                 %s%s<p class="ara-bosluk"><a href="/ihaleler">Tüm ihaleler</a></p></main>
-                """.formatted(durum(i, bugun), kacis(i.baslik()), kacis(i.kurum()), kacis(i.kategori()),
-                kacis(i.aciklama()), kacis(i.istenenUrun()), miktar(i), i.yayinTarihi().format(TARIH),
+                """.formatted(foto(Gorsel.urun(i.kategori(), i.istenenUrun())), durum(i, bugun),
+                kategoriEtiketi(i.kategori()), kacis(i.baslik()), kacis(i.kurum()), kacis(i.aciklama()), kacis(i.istenenUrun()), miktar(i), i.yayinTarihi().format(TARIH),
                 i.sonTarih().format(TARIH), sartlar, teklifBolumu));
     }
 
@@ -200,7 +217,7 @@ public final class Sayfa {
         String icerik = liste.isEmpty() ? "<p class=\"bos\">Henüz teklif vermediniz. <a href=\"/ihaleler?durum=ACIK\">Açık "
                 + "ihalelere bakın</a>.</p>" : liste.stream().map(t -> {
                     Ihale i = ihaleler.get(t.ihaleId());
-                    return "<li><div><h3><a href=\"/ihale/" + i.id() + "\">" + kacis(i.baslik()) + "</a></h3><p class=\"not\">"
+                    return "<li>" + foto(Gorsel.urun(i.kategori(), i.istenenUrun())) + "<div><h3><a href=\"/ihale/" + i.id() + "\">" + kacis(i.baslik()) + "</a></h3><p class=\"not\">"
                             + kacis(t.urun()) + ", " + para(t.birimFiyat()) + " / " + kacis(i.birim()) + ", toplam "
                             + para(t.toplam(i.miktar())) + "</p><p class=\"not\"><a href=\"/teklif/" + t.id()
                             + "\">Teklif ayrıntısı</a></p></div><div class=\"sag\">" + durum(i, bugun)
@@ -215,8 +232,8 @@ public final class Sayfa {
 
     static String firma(String menu, Kullanici f, List<Urun> urunler) {
         String liste = urunler.isEmpty() ? "<p class=\"bos\">Bu firma henüz ürün eklemedi.</p>"
-                : urunler.stream().map(u -> "<li><h3>" + kacis(u.ad()) + "</h3><p>" + kacis(u.aciklama())
-                + "</p><p class=\"not\">" + kacis(u.kategori()) + "</p></li>")
+                : urunler.stream().map(u -> "<li>" + foto(Gorsel.urun(u.kategori(), u.ad())) + "<div><h3>" + kacis(u.ad())
+                + "</h3><p>" + kacis(u.aciklama()) + "</p><p>" + kategoriEtiketi(u.kategori()) + "</p></div></li>")
                 .collect(Collectors.joining("", "<ul class=\"kart\">", "</ul>"));
         return cerceve(f.ad(), menu, "<main class=\"ic\"><h1>" + kacis(f.ad()) + "</h1><p class=\"not\">"
                 + kacis(f.sehir()) + "</p><p class=\"metin\">" + kacis(f.tanitim()) + "</p><h2>Ürünler</h2>" + liste + "</main>");
@@ -266,9 +283,9 @@ public final class Sayfa {
     }
 
     private static String form(String baslik, String menu, String adres, String hata, String alanlar, String dugme) {
-        return cerceve(baslik, menu, "<main class=\"ic dar\"><h1>" + baslik + "</h1>"
+        return cerceve(baslik, menu, "<main class=\"ic form-sayfasi\"><div class=\"kutu\"><h1>" + baslik + "</h1>"
                 + hataKutusu(hata) + "<form class=\"form\" method=\"post\" action=\"" + adres + "\">" + alanlar
-                + "<button id=\"gonder\">" + dugme + "</button></form></main>");
+                + "<button id=\"gonder\">" + dugme + "</button></form></div></main>");
     }
 
     private static String hataKutusu(String hata) {
@@ -323,8 +340,9 @@ public final class Sayfa {
         if (liste.isEmpty()) {
             return "<p class=\"bos\">Eşleşen ihale yok. Aramayı kısaltmayı veya filtreleri kaldırmayı deneyin.</p>";
         }
-        return liste.stream().map(i -> "<li><div><h3><a href=\"/ihale/" + i.id() + "\">" + kacis(i.baslik())
-                + "</a></h3><p class=\"not\">" + kacis(i.kurum()) + ", " + kacis(i.istenenUrun()) + ", " + miktar(i)
+        return liste.stream().map(i -> "<li>" + foto(Gorsel.urun(i.kategori(), i.istenenUrun())) + "<div><h3><a href=\"/ihale/"
+                + i.id() + "\">" + kacis(i.baslik()) + "</a></h3><p class=\"not\">" + kacis(i.kurum()) + ", "
+                + kacis(i.istenenUrun()) + ", " + miktar(i) + "</p><p>" + kategoriEtiketi(i.kategori())
                 + "</p></div><div class=\"sag\">" + durum(i, bugun) + "<p class=\"not\">" + kalan(i, bugun) + "</p></div></li>")
                 .collect(Collectors.joining("", "<ul class=\"satir\">", "</ul>"));
     }
@@ -344,8 +362,8 @@ public final class Sayfa {
         if (liste.isEmpty()) {
             return "<p class=\"bos\">Henüz kayıtlı firma yok.</p>";
         }
-        return liste.stream().map(f -> "<li><h3><a href=\"/firma/" + f.id() + "\">" + kacis(f.ad()) + "</a></h3><p>"
-                + kacis(f.tanitim()) + "</p><p class=\"not\">" + kacis(f.sehir()) + "</p></li>")
+        return liste.stream().map(f -> "<li><div><h3><a href=\"/firma/" + f.id() + "\">" + kacis(f.ad()) + "</a></h3><p>"
+                + kacis(f.tanitim()) + "</p><p class=\"not\">" + kacis(f.sehir()) + "</p></div></li>")
                 .collect(Collectors.joining("", "<ul class=\"kart\">", "</ul>"));
     }
 }
