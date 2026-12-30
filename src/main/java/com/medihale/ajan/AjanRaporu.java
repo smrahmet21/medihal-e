@@ -159,7 +159,7 @@ final class AjanRaporu {
         });
         if (!k.eksik().isEmpty()) {
             r.append("\n**Uyarı:** Ajan ").append(k.turlar().size()).append(" turda şu kuralları deneyemedi: ")
-                    .append(String.join(", ", k.eksik())).append(".\n");
+                    .append(String.join(", ", k.eksik())).append(".\n\n").append(k.eksikNotu().replace("<", "&lt;"));
         }
         r.append("\n### Turlar\n\n| Tur | Modelden istenen kurallar | Çalışan senaryo | İlk kez denenen kurallar |\n|---|---|---|---|\n");
         for (Tur t : k.turlar()) {

@@ -58,7 +58,9 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
                 Kurallar:
                 - Her senaryoda örnek ihalenin yalnızca değiştirdiğin alanlarını yaz. Yazmadığın alanlar örnekteki gibi kalır.
                 - Bir kuralı bozman istenirse yalnızca o kuralı boz.
-                - Kural bir sınır koyuyorsa sınırı açıkça aşan bir değer seç.
+                - Kural bir sınır koyuyorsa sınırı açıkça aşan bir değer seç. Karakter saymakta yanılabilirsin, uzunluk
+                  sınırını bozacaksan sınırın çok uzağında kal.
+                - Bozduğun alanı mutlaka yaz. Hiç alan yazmazsan örnek ihale olduğu gibi gönderilir.
                 - Alanlara gerçekçi değerler yaz, yer tutucu kullanma.
                 - "gereksinim" denediğin kuralın numarası, "neden" bu değeri niçin seçtiğindir, en fazla 10 kelime.
                 - "beklenen": site gereksinimlere göre ihaleyi kabul etmeliyse KABUL, etmemeliyse RED.
@@ -152,16 +154,22 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
 
     @Override
     public String geriBildirim(Collection<Deneme> denemeler, Set<String> eksik) {
-        String satirlar = denemeler.stream().filter(d -> eksik.contains(d.senaryo().gereksinim()))
-                .map(d -> "- " + d.senaryo().gereksinim() + " için denediğin " + d.senaryo().form() + " işe yaramadı, çünkü "
-                        + nedenSayilmadi(d)).collect(Collectors.joining("\n"));
-        return satirlar.isEmpty() ? "" : "Önceki denemelerin:\n" + satirlar + "\n";
+        return denemeler.stream().filter(d -> eksik.contains(d.senaryo().gereksinim()))
+                .map(d -> "- " + d.senaryo().gereksinim() + " denenmiş sayılmadı. Değiştirilen alanlar: "
+                        + degisenler(d.senaryo()) + ". Neden: " + nedenSayilmadi(d) + "\n").collect(Collectors.joining());
+    }
+
+    private static Map<String, String> degisenler(Senaryo s) {
+        Map<String, String> alanlar = s.form();
+        alanlar.entrySet().removeIf(a -> a.getValue().equals(ORNEK_IHALE.get(a.getKey())));
+        return alanlar;
     }
 
     private static String nedenSayilmadi(Deneme d) {
         if (d.ihlaller().isEmpty()) {
             return d.senaryo().gereksinim().equals("G6") ? "başlıkta veya açıklamada HTML etiketi yok."
-                    : "hiçbir kuralı bozmuyor.";
+                    : "hiçbir kuralı bozmuyor. Başlık " + d.senaryo().baslik().strip().length() + ", açıklama "
+                    + d.senaryo().aciklama().strip().length() + " karakter.";
         }
         Set<String> bozulan = new TreeSet<>(d.ihlaller());
         if (UYARAK_DENENEN.contains(d.senaryo().gereksinim())) {

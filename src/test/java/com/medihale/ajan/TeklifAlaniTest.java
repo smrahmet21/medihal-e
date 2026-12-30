@@ -39,7 +39,7 @@ class TeklifAlaniTest {
 
         assertEquals(List.of(), d.sorunlar());
         assertEquals(Set.of("G14", "G16"), d.denenen());
-        assertEquals(List.of("KABUL", "KABUL", "YOK", "tamam", "GORUNUR", "KABUL"),
+        assertEquals(List.of("KABUL", "KABUL", "YOK", "ihale kapandı", "GORUNUR", "KABUL"),
                 d.adimlar().stream().map(TeklifAlani.AdimSonucu::gerceklesen).toList());
     }
 

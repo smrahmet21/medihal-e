@@ -160,11 +160,10 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
 
     @Override
     public String geriBildirim(Collection<Deneme> denemeler, Set<String> eksik) {
-        String satirlar = denemeler.stream().filter(d -> eksik.contains(d.senaryo().gereksinim()))
-                .map(d -> "- " + d.senaryo().gereksinim() + " için denediğin senaryo bu kuralı zorlamadı. Adımların sonucu: "
-                        + d.adimlar().stream().map(a -> a.adim() + " = " + a.gerceklesen()).collect(Collectors.joining("; ")))
-                .collect(Collectors.joining("\n"));
-        return satirlar.isEmpty() ? "" : "Önceki denemelerin:\n" + satirlar + "\nBunları tekrarlama, farklı adımlar dene.\n";
+        return denemeler.stream().filter(d -> eksik.contains(d.senaryo().gereksinim()))
+                .map(d -> "- " + d.senaryo().gereksinim() + " denenmiş sayılmadı, adımlar kuralı zorlamadı: "
+                        + d.adimlar().stream().map(a -> a.adim() + " = " + a.gerceklesen()).collect(Collectors.joining("; "))
+                        + "\n").collect(Collectors.joining());
     }
 
     /** Tek bir senaryonun kendi sitesi, hesapları ve gizli kelimeleri. */
@@ -252,7 +251,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
             String beklenen = hakem.beklenen(a);
             if (a.islem().equals("gun_ilerlet")) {
                 saat.ilerlet(a.gun());
-                return new AdimSonucu(a, "", "tamam", "");
+                return new AdimSonucu(a, "", hakem.kapali() ? "ihale kapandı" : "ihale hâlâ açık", "");
             }
             SiteIstemcisi hesap = hesaplar.get(a.kim());
             HttpResponse<String> yanit = switch (a.islem()) {

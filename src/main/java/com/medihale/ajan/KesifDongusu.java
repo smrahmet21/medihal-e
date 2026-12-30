@@ -24,7 +24,8 @@ final class KesifDongusu<S, D> {
     record Tur(int no, Set<String> istenen, int senaryo, Set<String> eklenen) {
     }
 
-    record Kesif<D>(List<D> denemeler, List<Tur> turlar, Set<String> eksik) {
+    /** eksikNotu: denenemeyen kurallar için yapılan ama tutturamayan denemeler. */
+    record Kesif<D>(List<D> denemeler, List<Tur> turlar, Set<String> eksik, String eksikNotu) {
     }
 
     private final DilModeli model;
@@ -62,7 +63,7 @@ final class KesifDongusu<S, D> {
             turlar.add(new Tur(no, istenen, sayi, eklenen));
             System.out.println("Tur " + no + ": " + sayi + " senaryo, yeni denenen " + eklenen + ", eksik " + eksik);
         }
-        return new Kesif<>(List.copyOf(denemeler.values()), turlar, eksik);
+        return new Kesif<>(List.copyOf(denemeler.values()), turlar, eksik, alan.geriBildirim(denemeler.values(), eksik));
     }
 
     /** Modeli, istenen her kural için tam bir senaryo yazmak zorunda bırakır. */
@@ -86,8 +87,10 @@ final class KesifDongusu<S, D> {
     }
 
     private List<S> uret(Set<String> istenen, Collection<D> oncekiler) throws InterruptedException {
+        String onceki = alan.geriBildirim(oncekiler, istenen);
         String girdi = "Gereksinimler:\n" + alan.gereksinimler().metin() + "\n" + ekBilgi + "\n"
-                + alan.geriBildirim(oncekiler, istenen) + "\n" + alan.istek(istenen);
+                + (onceki.isEmpty() ? "" : "Önceki denemelerin:\n" + onceki + "Bunları tekrarlama, farklı bir şey dene.\n")
+                + "\n" + alan.istek(istenen);
         for (int i = 1; i <= MODEL_DENEMESI; i++) {
             try {
                 List<S> senaryolar = new ArrayList<>();
