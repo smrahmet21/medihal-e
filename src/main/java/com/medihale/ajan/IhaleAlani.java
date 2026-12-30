@@ -74,11 +74,13 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
 
     @Override
     public String senaryoSemasi() {
+        // maxLength olmadan model bir alanı durmadan uzatıp yanıtı yarım bırakabiliyor.
         return """
-                {"type":"object","properties":{"neden":{"type":"string"},"ad":{"type":"string"},
-                "baslik":{"type":"string"},"kategori":{"type":"string"},"istenenUrun":{"type":"string"},
-                "miktar":{"type":"string"},"aciklama":{"type":"string"},"yayinTarihi":{"type":"string"},
-                "sonTarih":{"type":"string"},"beklenen":{"type":"string","enum":["KABUL","RED"]}},
+                {"type":"object","properties":{"neden":{"type":"string","maxLength":100},"ad":{"type":"string","maxLength":50},
+                "baslik":{"type":"string","maxLength":60},"kategori":{"type":"string","maxLength":30},
+                "istenenUrun":{"type":"string","maxLength":30},"miktar":{"type":"string","maxLength":12},
+                "aciklama":{"type":"string","maxLength":100},"yayinTarihi":{"type":"string","maxLength":12},
+                "sonTarih":{"type":"string","maxLength":12},"beklenen":{"type":"string","enum":["KABUL","RED"]}},
                 "required":["neden","ad","beklenen"]}""";
     }
 

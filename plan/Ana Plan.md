@@ -55,7 +55,7 @@ Takvimdeki sırayla ilerle. Bir fazın "Bitti sayılır" koşulu sağlanmadan so
 - [x] [[Faz 4 - Teklif Aralığı]]: firmaya fiyat önerisi
 - [x] [[Faz 5 - Eksik Testler]]: eski özelliklerin açıkta kalan testleri
 - [x] [[Faz 6 - AI Agent]]: **hocanın en çok önem verdiği bölüm**
-- [ ] [[Faz 7 - Pipeline ve Deploy]]: raporları görünür yap
+- [x] [[Faz 7 - Pipeline ve Deploy]]: raporları görünür yap
 - [ ] [[Faz 8 - Rapor ve Sunum]]: README, ekran görüntüleri, anlatım
 
 Zaman azalırsa Faz 5'i ve isteğe bağlı görevleri atla. Faz 3, Faz 4 ve Faz 6'dan kısma.

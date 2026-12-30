@@ -16,8 +16,8 @@ Dosya: `.github/workflows/ci.yml`
 
 - [x] Unit, integration ve E2E sonuçlarını da çalışma özetine yaz: toplam, geçen, kalan. Bunu `.github/test-ozeti.pl` yapıyor. Kalan testin adı ve nedeni pipeline sayfasında hata olarak da çıkıyor.
 - [x] E2E testi kalınca ekran görüntüsü al ve rapora ekle. Görüntü `e2e-test-raporu` dosyasının içindeki `ekran-goruntuleri` klasöründe.
-- [x] Ajan aşamasının süresini izle. Faz 6'nın ilk halinde 33-56 dakika sürüyordu, model yanıtları kısaltılınca 11-16 dakikaya indi. Sınır 60 dakika.
-- [ ] Son halini `main` dalına gönder, canlı siteyi aç ve elle dene.
+- [x] Ajan aşamasının süresini izle. Faz 6'nın ilk halinde 33-56 dakika sürüyordu, şimdi GitHub'ın verdiği makineye göre 11-31 dakika sürüyor. Sınır 60 dakika.
+- [x] Son halini `main` dalına gönder, canlı siteyi aç ve elle dene. 30 Aralık'ta bir kurum ve iki firma hesabıyla denendi: bildirim, teklif aralığı, kapalı teklif ve kurumun yalnızca teklif sayısını görmesi doğru çalıştı.
 
 ## Bitti sayılır
 

@@ -114,10 +114,10 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
         String hesap = "{\"type\":\"string\",\"enum\":[\"" + String.join("\",\"", TeklifHakemi.HESAPLAR) + "\"]}";
         String firma = "{\"type\":\"string\",\"enum\":[\"" + String.join("\",\"", TeklifHakemi.FIRMALAR) + "\"]}";
         return """
-                {"type":"object","properties":{"neden":{"type":"string"},"ad":{"type":"string"},
+                {"type":"object","properties":{"neden":{"type":"string","maxLength":100},"ad":{"type":"string","maxLength":50},
                 "adimlar":{"type":"array","minItems":2,"maxItems":%d,"items":{"anyOf":[
                 {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_ver","teklif_degistir"]},
-                "kim":%s,"birimFiyat":{"type":"string"}},"required":["islem","kim","birimFiyat"]},
+                "kim":%s,"birimFiyat":{"type":"string","maxLength":12}},"required":["islem","kim","birimFiyat"]},
                 {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_oku","kazanan_sec"]},
                 "kim":%s,"kimin":%s},"required":["islem","kim","kimin"]},
                 {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_geri_cek","ihale_oku"]},
