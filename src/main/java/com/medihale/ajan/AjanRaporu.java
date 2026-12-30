@@ -34,8 +34,8 @@ final class AjanRaporu {
     }
 
     private boolean yeterli() {
-        return ihale.denemeler().size() >= TestAjani.EN_AZ_IHALE_SENARYOSU
-                && teklif.denemeler().size() >= TestAjani.EN_AZ_TEKLIF_SENARYOSU;
+        return ihaleKurallari.numaralar().size() - ihale.eksik().size() >= TestAjani.EN_AZ_IHALE_KURALI
+                && teklifKurallari.numaralar().size() - teklif.eksik().size() >= TestAjani.EN_AZ_TEKLIF_KURALI;
     }
 
     /** Modele, nedeni yorumlaması için verilen ham bilgi. */
@@ -68,8 +68,8 @@ final class AjanRaporu {
         StringBuilder r = new StringBuilder("# AI Agent test raporu\n\n**Sonuç: ")
                 .append(basarili() ? "BAŞARILI" : "BAŞARISIZ").append("**\n\nModel: ").append(model).append("\n\n");
         if (!yeterli()) {
-            r.append("**Model yeterli senaryo üretemedi.** En az ").append(TestAjani.EN_AZ_IHALE_SENARYOSU)
-                    .append(" ihale ve ").append(TestAjani.EN_AZ_TEKLIF_SENARYOSU).append(" teklif senaryosu gerekli.\n\n");
+            r.append("**Ajan yeterli kuralı deneyemedi.** En az ").append(TestAjani.EN_AZ_IHALE_KURALI)
+                    .append(" ihale ve ").append(TestAjani.EN_AZ_TEKLIF_KURALI).append(" teklif kuralı denenmeli.\n\n");
         }
         r.append("| Bölüm | Senaryo | Tur | Denenen kural | Hatalı senaryo |\n|---|---|---|---|---|\n");
         ozet(r, "İhale formu", ihaleKurallari, ihale, hatali(ihale, AjanRaporu::ihaleHatali));

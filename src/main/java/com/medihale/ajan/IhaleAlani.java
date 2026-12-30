@@ -92,7 +92,8 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
         String boz = eksik.stream().filter(k -> !UYARAK_DENENEN.contains(k)).collect(Collectors.joining(", "));
         String uy = eksik.stream().filter(UYARAK_DENENEN::contains).collect(Collectors.joining(", "));
         return "İstenen senaryolar:\n"
-                + (boz.isEmpty() ? "" : "- Şu kuralların her biri için, yalnızca o kuralı bozan bir senaryo: " + boz + "\n")
+                + (boz.isEmpty() ? "" : "- Sitenin reddetmesi gereken, şu kuralların her biri için yalnızca o kuralı bozan bir senaryo: "
+                + boz + "\n")
                 + (uy.isEmpty() ? "" : "- Şu kuralların her biri için, bütün kurallara uyan ve o kuralı deneyen bir senaryo: "
                 + uy + "\n");
     }
@@ -171,7 +172,8 @@ final class IhaleAlani implements DenemeAlani<Senaryo, IhaleAlani.Deneme> {
         if (d.ihlaller().isEmpty()) {
             return d.senaryo().gereksinim().equals("G6") ? "başlıkta veya açıklamada HTML etiketi yok."
                     : "hiçbir kuralı bozmuyor. Başlık " + d.senaryo().baslik().strip().length() + ", açıklama "
-                    + d.senaryo().aciklama().strip().length() + " karakter.";
+                    + d.senaryo().aciklama().strip().length() + " karakter, yayın tarihi " + d.senaryo().yayinTarihi()
+                    + ", son tarih " + d.senaryo().sonTarih() + ". Site bu ihaleyi reddetmeliydi, daha açık bir ihlal seç.";
         }
         Set<String> bozulan = new TreeSet<>(d.ihlaller());
         if (UYARAK_DENENEN.contains(d.senaryo().gereksinim())) {

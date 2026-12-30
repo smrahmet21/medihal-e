@@ -89,7 +89,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 - urunsuzFirma: o kategoride ürünü olmayan firma
                 - kurum: ihaleyi açan kurum. baskaKurum: ilgisiz bir kurum. ziyaretci: giriş yapmamış kişi
                 İşlemler ("islem"):
-                - teklif_ver, teklif_degistir: "birimFiyat" gerekir
+                - teklif_ver, teklif_degistir: "birimFiyat" gerekir, yalnızca sayı yaz
                 - teklif_geri_cek, ihale_oku: ek alan gerekmez
                 - teklif_oku: "kim" hesabı, "kimin" firmasının teklifini açmaya çalışır
                 - kazanan_sec: "kim" hesabı, "kimin" firmasını kazanan seçer
@@ -124,7 +124,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 "kim":%s},"required":["islem","kim"]},
                 {"type":"object","properties":{"islem":{"type":"string","enum":["kapanisi_bekle"]}},"required":["islem"]},
                 {"type":"object","properties":{"islem":{"type":"string","enum":["gun_ilerlet"]},
-                "gun":{"type":"integer"}},"required":["islem","gun"]}]}}},
+                "gun":{"type":"integer","minimum":1,"maximum":30}},"required":["islem","gun"]}]}}},
                 "required":["neden","ad","adimlar"]}""".formatted(EN_COK_ADIM, hesap, hesap, firma, hesap);
     }
 
@@ -135,7 +135,8 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
 
     @Override
     public String istek(Set<String> eksik) {
-        return "İstenen senaryolar:\n- Şu kuralların her birini zorlayan bir senaryo: " + String.join(", ", eksik) + "\n";
+        return "İstenen senaryolar:\n- Şu kuralların her biri için, kuralın yasakladığı şeyi yapmayı deneyen bir senaryo: "
+                + String.join(", ", eksik) + "\n";
     }
 
     @Override

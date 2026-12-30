@@ -20,8 +20,9 @@ import java.util.stream.Stream;
 /** Gereksinimleri okur, modele senaryo ürettirir, sitede dener ve raporlar. Kararı hakemler verir. */
 public class TestAjani {
 
-    static final int EN_AZ_IHALE_SENARYOSU = 5;
-    static final int EN_AZ_TEKLIF_SENARYOSU = 3;
+    /** Bundan az kural deneyen ajan "hata yok" diyemez, aşama kalır. */
+    static final int EN_AZ_IHALE_KURALI = 5;
+    static final int EN_AZ_TEKLIF_KURALI = 3;
 
     private final DilModeli model;
 

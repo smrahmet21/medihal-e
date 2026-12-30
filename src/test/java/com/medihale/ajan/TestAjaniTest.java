@@ -105,7 +105,17 @@ class TestAjaniTest {
         assertFalse(calistir());
 
         assertTrue(rapor().contains("**Sonuç: BAŞARISIZ**"));
-        assertTrue(rapor().contains("Model yeterli senaryo üretemedi"));
+        assertTrue(rapor().contains("Ajan yeterli kuralı deneyemedi"));
+    }
+
+    @Test
+    void cokSenaryoYazipAzKuralDeneyenAjanBasarisizBiter() throws Exception {
+        model.ihaleYanitlari.add(senaryolar(senaryo("miktar", "1"), senaryo("miktar", "2"), senaryo("miktar", "3"),
+                senaryo("miktar", "4"), senaryo("miktar", "5"), senaryo("baslik", "ab")));
+        model.teklifYanitlari.add(TEKLIFLER);
+
+        assertFalse(calistir());
+        assertTrue(rapor().contains("| İhale formu | 6 | 3 | 2 / 9 | 0 |"), rapor());
     }
 
     @Test
