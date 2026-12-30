@@ -92,7 +92,6 @@ flowchart TD
     gereksinimler.md                     ihale formu kuralları, G1-G9
     teklif-gereksinimleri.md             kapalı teklif kuralları, G10-G16
     belgeler/                            ekran görüntüleri ve örnek ajan raporu
-    plan/                                proje planı (Obsidian notları)
 
 ## Bilgisayarda çalıştırma
 
