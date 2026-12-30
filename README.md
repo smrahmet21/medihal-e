@@ -90,7 +90,7 @@ flowchart TD
 
 ![Ajanın bulduğu hatada duran pipeline](belgeler/pipeline-ajan-hata.png)
 
-**Sınırları:** Model her çalıştırmada farklı senaryo yazar. 30 Aralık'taki son çalışmalarda 16 kuraldan 10 ile 15 arasını deneyebildi. Deneyemediği kuralı ve nedenini rapora uyarı olarak yazar. En az 5 ihale ve 3 teklif kuralını deneyemezse aşama kalır.
+**Sınırları:** Model her çalıştırmada farklı senaryo yazar. 30 Aralık'taki son çalışmalarda 16 kuralın en az 10'unu, en iyi çalışmada hepsini deneyebildi. Deneyemediği kuralı ve nedenini rapora uyarı olarak yazar. En az 5 ihale ve 3 teklif kuralını deneyemezse aşama kalır.
 
 Örnek rapor: [belgeler/ornek-ajan-raporu.md](belgeler/ornek-ajan-raporu.md). 30 Aralık'ta pipeline dışında, yerel bilgisayarda alındı ve 16 kuraldan 13'ünü denedi.
 
