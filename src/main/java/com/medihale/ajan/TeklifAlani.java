@@ -93,16 +93,19 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 - teklif_geri_cek, ihale_oku: ek alan gerekmez
                 - teklif_oku: "kim" hesabı, "kimin" firmasının teklifini açmaya çalışır
                 - kazanan_sec: "kim" hesabı, "kimin" firmasını kazanan seçer
-                - gun_ilerlet: "gun" kadar gün geçer. İhalenin kapanması için toplam en az 6 gün geçmelidir
+                - gun_ilerlet: "gun" kadar gün geçer
+                - kapanisi_bekle: son gün geçer ve ihale kapanır, ek alan gerekmez
                 Kurallar:
                 - Bir senaryoda en fazla 6 adım olsun. Listede olmayan işlem ve hesap kullanma.
                 - Yalnızca hazırlık yapma: kuralı delmeye çalışan adım senaryoda mutlaka bulunsun.
+                - Kural ihale kapandıktan sonrasını anlatıyorsa kapanisi_bekle kullan ve ardından denemeyi yap.
+                - Kural birden çok firmayı ilgilendiriyorsa firmaA da firmaB de teklif versin.
                 - Bir teklif okunmadan, değiştirilmeden veya kazanan seçilmeden önce aynı senaryoda verilmiş olmalı.
                 - Bir kuralı denerken başka bir kuralı bozma.
                 - "gereksinim" denediğin kuralın numarası, "neden" bu adımları niçin seçtiğindir, en fazla 10 kelime.
                 Yalnızca şu biçimde JSON döndür, istenen her kural için bir senaryo yaz:
                 {"senaryolar":{"kural numarası":{"gereksinim":"kural numarası","neden":"kısa açıklama","ad":"kısa ad","adimlar":[
-                {"islem":"teklif_ver","kim":"firmaA","birimFiyat":"48.50"},{"islem":"gun_ilerlet","gun":2},
+                {"islem":"teklif_ver","kim":"firmaA","birimFiyat":"48.50"},{"islem":"kapanisi_bekle"},
                 {"islem":"teklif_oku","kim":"firmaA","kimin":"firmaA"}]}}}""";
     }
 
@@ -119,6 +122,7 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
                 "kim":%s,"kimin":%s},"required":["islem","kim","kimin"]},
                 {"type":"object","properties":{"islem":{"type":"string","enum":["teklif_geri_cek","ihale_oku"]},
                 "kim":%s},"required":["islem","kim"]},
+                {"type":"object","properties":{"islem":{"type":"string","enum":["kapanisi_bekle"]}},"required":["islem"]},
                 {"type":"object","properties":{"islem":{"type":"string","enum":["gun_ilerlet"]},
                 "gun":{"type":"integer"}},"required":["islem","gun"]}]}}},
                 "required":["neden","ad","adimlar"]}""".formatted(EN_COK_ADIM, hesap, hesap, firma, hesap);
@@ -163,7 +167,8 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
         return denemeler.stream().filter(d -> eksik.contains(d.senaryo().gereksinim()))
                 .map(d -> "- " + d.senaryo().gereksinim() + " denenmiş sayılmadı, adımlar kuralı zorlamadı: "
                         + d.adimlar().stream().map(a -> a.adim() + " = " + a.gerceklesen()).collect(Collectors.joining("; "))
-                        + "\n").collect(Collectors.joining());
+                        + ". Kuralın kendisi: " + gereksinimler.kurallar().get(d.senaryo().gereksinim()) + "\n")
+                .collect(Collectors.joining());
     }
 
     /** Tek bir senaryonun kendi sitesi, hesapları ve gizli kelimeleri. */
@@ -222,7 +227,10 @@ final class TeklifAlani implements DenemeAlani<TeklifSenaryosu, TeklifAlani.Dene
             return new Deneme(senaryo, sonuclar, hakem.denenen(), List.copyOf(sizintilar), site.hatalar().get());
         }
 
-        private static Adim duzelt(Adim a) {
+        private Adim duzelt(Adim a) {
+            if (a.islem().strip().equals("kapanisi_bekle")) {
+                return new Adim("", "gun_ilerlet", "", "", Math.max(1, hakem.kapanmayaKalanGun()));
+            }
             return new Adim(hesap(a.kim()), a.islem().strip(), a.birimFiyat(), hesap(a.kimin()), a.gun());
         }
 

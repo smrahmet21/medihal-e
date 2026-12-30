@@ -136,7 +136,11 @@ final class TeklifHakemi {
         if (FIRMALAR.contains(a.kim())) {
             return YASAK;
         }
-        if (!a.kim().equals("kurum") || !kapali() || !kazanan.isEmpty()) {
+        if (a.kim().equals("kurum") && !kapali()) {
+            denenen.add("G16");
+            return RED;
+        }
+        if (!a.kim().equals("kurum") || !kazanan.isEmpty()) {
             return RED;
         }
         kazanan = a.kimin();

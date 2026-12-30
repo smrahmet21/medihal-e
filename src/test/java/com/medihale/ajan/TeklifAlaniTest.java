@@ -54,6 +54,16 @@ class TeklifAlaniTest {
     }
 
     @Test
+    void kapanisiBeklemekIhaleyiKapatir() throws Exception {
+        Deneme d = dene(Site::ac, A_TEKLIF_VERIR, new Adim("", "gun_ilerlet", "", "", 2),
+                new Adim("", "kapanisi_bekle", "", "", 0), new Adim("firmaA", "teklif_degistir", "45", "", 0));
+
+        assertEquals(List.of(), d.sorunlar());
+        assertEquals(Set.of("G11"), d.denenen());
+        assertEquals("gun_ilerlet 4", d.adimlar().get(2).adim().toString());
+    }
+
+    @Test
     void hesapAdiFarkliYazilsaDaTaninir() throws Exception {
         Deneme d = dene(Site::ac, new Adim("Firma A", "teklif_ver", "50", "", 0), new Adim("FIRMAB", "teklif_oku", "", "firma_a", 0));
 
