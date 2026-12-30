@@ -20,11 +20,18 @@ jobs:
       - name: Sonucu ozete yaz
         if: always()
         run: perl .github/test-ozeti.pl "Unit Test"
+      - name: Kod kapsamini ozete yaz
+        run: perl .github/kapsam-ozeti.pl "birim testleri"
       - if: always()
         uses: actions/upload-artifact@v6
         with:
           name: unit-test-raporu
           path: target/surefire-reports
+      - name: Kapsam olcumunu sonraki asamaya aktar
+        uses: actions/upload-artifact@v6
+        with:
+          name: kapsam-unit
+          path: target/jacoco.exec
 
   integration-test:
     name: 2 - Integration Test
@@ -37,15 +44,26 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/download-artifact@v7
+        with:
+          name: kapsam-unit
+          path: target
       - run: mvn -B test -Dtest='*IT'
       - name: Sonucu ozete yaz
         if: always()
         run: perl .github/test-ozeti.pl "Integration Test"
+      - name: Kod kapsamini ozete yaz
+        run: perl .github/kapsam-ozeti.pl "birim ve entegrasyon testleri"
       - if: always()
         uses: actions/upload-artifact@v6
         with:
           name: integration-test-raporu
           path: target/surefire-reports
+      - name: Kapsam olcumunu sonraki asamaya aktar
+        uses: actions/upload-artifact@v6
+        with:
+          name: kapsam-integration
+          path: target/jacoco.exec
 
   e2e-test:
     name: 3 - E2E Test (Selenium)
@@ -58,10 +76,21 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/download-artifact@v7
+        with:
+          name: kapsam-integration
+          path: target
       - run: mvn -B test -Dtest='*E2E'
       - name: Sonucu ozete yaz
         if: always()
         run: perl .github/test-ozeti.pl "E2E Test"
+      - name: Kod kapsamini ozete yaz
+        run: perl .github/kapsam-ozeti.pl "birim, entegrasyon ve E2E testleri"
+      - name: Kapsam raporunu yukle
+        uses: actions/upload-artifact@v6
+        with:
+          name: kod-kapsami-raporu
+          path: target/site/jacoco
       - if: always()
         uses: actions/upload-artifact@v6
         with:
