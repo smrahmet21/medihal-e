@@ -35,14 +35,14 @@ public class DilModeli {
         istek.putArray("messages")
                 .add(json.createObjectNode().put("role", "system").put("content", gorev))
                 .add(json.createObjectNode().put("role", "user").put("content", girdi));
-        // Ekran kartsız CI makinesinde uzayan bir yanıt, istek süresini aşıp baştan denenmesin.
-        istek.put("max_tokens", sema == null ? 500 : 2500);
+        // Yavaş CI makinesi saniyede 2-3 token üretebilir; sınırlar, yanıt yarıda kesilip baştan denenmesin diye seçildi.
+        istek.put("max_tokens", sema == null ? 300 : 2000);
         if (sema != null) {
             istek.putObject("response_format").put("type", "json_schema")
                     .putObject("json_schema").put("name", "senaryolar").set("schema", sema);
         }
         HttpResponse<String> yanit = istemci.send(HttpRequest.newBuilder(URI.create(adres + "/chat/completions"))
-                .timeout(Duration.ofMinutes(10))
+                .timeout(Duration.ofMinutes(18))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + anahtar)
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(istek))).build(),

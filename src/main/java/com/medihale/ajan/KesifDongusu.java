@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -18,6 +20,8 @@ import java.util.Set;
 final class KesifDongusu<S, D> {
 
     static final int EN_COK_TUR = 3;
+    /** Bu süre dolduysa yeni tur başlamaz, deneyemediği kurallar rapora uyarı olarak yazılır. */
+    private static final Duration YENI_TUR_SINIRI = Duration.ofMinutes(10);
     private static final int MODEL_DENEMESI = 3;
     private static final int TURDAKI_EN_COK_SENARYO = 15;
 
@@ -43,7 +47,8 @@ final class KesifDongusu<S, D> {
         Map<String, D> denemeler = new LinkedHashMap<>();
         Set<String> eksik = new LinkedHashSet<>(alan.gereksinimler().numaralar());
         List<Tur> turlar = new ArrayList<>();
-        for (int no = 1; no <= EN_COK_TUR && !eksik.isEmpty(); no++) {
+        Instant sonBaslangic = Instant.now().plus(YENI_TUR_SINIRI);
+        for (int no = 1; no <= EN_COK_TUR && !eksik.isEmpty() && Instant.now().isBefore(sonBaslangic); no++) {
             Set<String> istenen = new LinkedHashSet<>(eksik);
             Set<String> eklenen = new LinkedHashSet<>();
             int sayi = 0;
